@@ -85,6 +85,13 @@
                         <Button x:Name="ChangeFolderButton" Grid.Column="1" l10n:Localize.Content="connection.change-folder"
                                 Click="ChangeFolder_Click" VerticalAlignment="Bottom" />
                     </Grid>
+                    <StackPanel Spacing="6">
+                        <ComboBox x:Name="CertificateCombo" Header="Client certificate (optional)"
+                                  HorizontalAlignment="Stretch" />
+                        <TextBlock Text="For servers requiring mTLS. Install your certificate in Windows Current User > Personal, then refresh."
+                                   TextWrapping="Wrap" Opacity="0.7" />
+                        <Button Content="Refresh certificates" Click="RefreshCertificates_Click" />
+                    </StackPanel>
 
                     <InfoBar x:Name="ResultBar" IsOpen="False" IsClosable="False" />
 

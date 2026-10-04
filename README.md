@@ -56,6 +56,8 @@ ImmichDrive collects no telemetry or crash reports.
    - an **API key** (Immich, then *Account Settings*, *API Keys*, *New API Key*) with the permissions below.
 3. Select **Test connection**, then **Connect**. Your drive appears in Explorer's navigation pane as *ImmichDrive*, like OneDrive.
 
+If your server requires **mTLS**, import your client certificate into Windows **Current User > Personal**, click **Refresh certificates** on the Connection page, and select it before testing or connecting. The same certificate is used for sync, downloads, and Explorer thumbnails. Leave **None** selected for servers that do not require client certificates. Use the final HTTPS URL, without redirects.
+
 That's it: browse by date and open or attach any photo.
 
 #### API key permissions

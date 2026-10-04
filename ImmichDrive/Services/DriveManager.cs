@@ -160,7 +160,10 @@ public sealed class DriveManager
                 _refusedAreas.Clear();   // a new connection may have a key with other permissions
             }
 
-            _client = new ImmichClient(s.ServerUrl, apiKey) { AreaRefused = NoteAreaRefused };
+            _client = new ImmichClient(s.ServerUrl, apiKey, clientCertificateThumbprint: s.ClientCertificateThumbprint)
+            {
+                AreaRefused = NoteAreaRefused,
+            };
             var (reachability, who) = await _client.ProbeAsync();
             if (reachability == ImmichReachability.Unauthorized)
             {
