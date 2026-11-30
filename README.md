@@ -81,6 +81,7 @@ Available in English, Spanish, French, German, Simplified Chinese, Brazilian Por
 - [Development guide](docs/development.md): build, test, versioning, release and compatibility checks.
 - [Architecture](ARCHITECTURE.md): the two processes, the Cloud Files flow, thumbnails, and where data is stored.
 - [Packaging](docs/packaging.md): the MSIX, package identities, and the CI and Store workflows.
+- [Contributing](.github/CONTRIBUTING.md): issues, pull requests and the contributor license agreement.
 
 ## License
 
