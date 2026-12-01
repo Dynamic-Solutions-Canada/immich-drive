@@ -10,7 +10,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 
 - **`ImmichDrive/`** is the resident app: the WinUI 3 settings window, the tray icon on an invisible host window, and the Cloud Files sync provider. It registers the sync root, lays down placeholders from the Immich timeline, and serves hydration callbacks for as long as it runs.
 - **`ImmichDrive.ThumbnailProvider/`** is an out-of-process COM thumbnail server (an exe, because the in-process DLL failed to activate in the shell surrogate). The shell launches it to draw thumbnails for placeholders without hydrating them.
-- **Shared files are linked, not copied:** the thumbnail provider compiles the asset model, `ImmichClient`, `AssetIndex`, `SharedPaths`, `SettingsFile`, `ProtectedStore`, `AtomicFile` and `StoredApiKey` from `ImmichDrive/` (see its `.csproj`).
+- **Shared files are linked, not copied:** the thumbnail provider compiles the asset model, `ImmichClient`, `ClientCertificates`, `AssetIndex`, `SharedPaths`, `SettingsFile`, `ProtectedStore`, `AtomicFile` and `StoredApiKey` from `ImmichDrive/` (see its `.csproj`).
 - **`ImmichDriveMSIX/`** packages both, and the manifest is the only place the sync root integration and the COM server are registered.
 - Design, data flow and storage: [ARCHITECTURE.md](ARCHITECTURE.md).
 

@@ -154,13 +154,26 @@ public sealed class DriveManager
             _pins?.Dispose();
             _pins = null;
 
+            // A client certificate whose key would prompt (password, PIN) or cannot be used is refused
+            // here, before anything presents it: Explorer's thumbnails would raise a prompt each.
+            string thumbprint = s.ClientCertificateThumbprint;
+            if (await Task.Run(() => ClientCertificateKeyCheck.Verify(thumbprint)) is { } certificateProblem)
+            {
+                StopWatchdog();
+                Set(DriveStatus.Error, certificateProblem);
+                return;
+            }
+
             _client?.Dispose();
             lock (_refusedAreas)
             {
                 _refusedAreas.Clear();   // a new connection may have a key with other permissions
             }
 
-            _client = new ImmichClient(s.ServerUrl, apiKey) { AreaRefused = NoteAreaRefused };
+            _client = new ImmichClient(s.ServerUrl, apiKey, clientCertificateThumbprint: thumbprint)
+            {
+                AreaRefused = NoteAreaRefused,
+            };
             var (reachability, who) = await _client.ProbeAsync();
             if (reachability == ImmichReachability.Unauthorized)
             {
@@ -255,6 +268,13 @@ public sealed class DriveManager
 
             StartAutoRefresh();
             SetUpSecurityAndUpload(syncRoot);
+        }
+        catch (ClientCertificateException ex)
+        {
+            // The user has to fix this on the Connection page, so retrying would only repeat it.
+            Logger.Warn("Connect failed: client certificate {0}", ex.Problem);
+            StopWatchdog();
+            Set(DriveStatus.Error, ClientCertificateKeyCheck.Describe(ex.Problem));
         }
         catch (Exception ex)
         {

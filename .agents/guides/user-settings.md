@@ -6,7 +6,7 @@
 `UserSettings : ObservableObject` (`ViewModels/UserSettings.cs`) holds all settings as
 `[ObservableProperty]` partial properties. `SettingsManager` loads and saves it through winui-app-kit's
 versioned `JsonSettingsStore` at `%AppData%\ImmichDrive\settings.json`: PascalCase (the thumbnail
-provider reads `ServerUrl` and `SyncRootPath` by name), defaults written, nulls omitted, a
+provider reads `ServerUrl`, `ClientCertificateThumbprint` and `SyncRootPath` by name), defaults written, nulls omitted, a
 `SchemaVersion` first, and an atomic replace.
 
 ## Schema versions
@@ -35,6 +35,7 @@ provider reads `ServerUrl` and `SyncRootPath` by name), defaults written, nulls 
 | Property | Meaning |
 |---|---|
 | `ServerUrl` | Immich base URL (no trailing `/api`). |
+| `ClientCertificateThumbprint` | The optional client certificate (mTLS) from Current User > Personal, by thumbprint; empty for none. Only the public thumbprint is stored, never the key. The thumbnail provider reads it by name. |
 | `Connected` | Whether the sync root is currently registered/connected. |
 | `SyncRootPath` | Local folder presented as the drive. Empty = default `%UserProfile%\ImmichDrive`. |
 | `EffectiveSyncRootPath` | `[JsonIgnore]` computed: `SyncRootPath` or the default if unset. |
@@ -47,7 +48,7 @@ provider reads `ServerUrl` and `SyncRootPath` by name), defaults written, nulls 
 | `SettingsWindowPlacement` | The settings window's last normal size and position (kit `WindowPlacement`), or null to centre it. |
 | `PendingLegacyApiKey` | Written as `ApiKey`, and only while the protected store refuses the key during the one-time migration; null and omitted otherwise. Never set it anywhere else. |
 
-**Reset settings** (CONF-4, `SettingsManager.ResetSettings`) keeps the current file as `settings.json.<UTC time>.reset` and resets the user's preferences: `AppTheme`, `Language` and `SettingsWindowPlacement`. The drive's state carries over: `ServerUrl`, `Connected`, `SyncRootPath`, `LastSyncUtc`, `LayoutVersion`, `RegisteredVersion` and `LastKnownVersion`, because clearing them would leave the sync root registered at a folder the app no longer knows and force a full rebuild; Disconnect on the Connection page is how a user drops the drive. The API key (protected store) and Start with Windows (Windows' state) are never touched. A new preference resets by default; a new piece of drive state must be added to the carried-over list. That list is a maintenance trap: if `settings.json` is ever split, drive state belongs in its own store, so Reset never needs to know about it.
+**Reset settings** (CONF-4, `SettingsManager.ResetSettings`) keeps the current file as `settings.json.<UTC time>.reset` and resets the user's preferences: `AppTheme`, `Language` and `SettingsWindowPlacement`. The drive's state carries over: `ServerUrl`, `ClientCertificateThumbprint`, `Connected`, `SyncRootPath`, `LastSyncUtc`, `LayoutVersion`, `RegisteredVersion` and `LastKnownVersion`, because clearing them would leave the sync root registered at a folder the app no longer knows and force a full rebuild; Disconnect on the Connection page is how a user drops the drive. The API key (protected store) and Start with Windows (Windows' state) are never touched. A new preference resets by default; a new piece of drive state must be added to the carried-over list. That list is a maintenance trap: if `settings.json` is ever split, drive state belongs in its own store, so Reset never needs to know about it.
 
 The drive is always read-only; there is no `ReadOnlyDrive` setting. There is no `Recent\` folder
 and no `RecentDays` setting.

@@ -52,6 +52,20 @@ one area, not a bad key: the album and partner lists come back empty (`ImmichCli
 reports them), a timeline 403 becomes a sync issue, and each area is logged once per connection while
 the rest of the drive keeps working.
 
+## Optional client certificates (mTLS)
+
+For servers behind a proxy that requires a client certificate (nginx, Caddy, Cloudflare Access), the Connection page offers the usable certificates in Windows' Current User > Personal store. `ClientCertificates` lists those that are in date, have a private key and allow client authentication: when an enhanced key usage extension is present it must name Client Authentication, as HttpClient requires; "any purpose" alone is not enough. The app never picks a certificate by itself. Settings keep only the thumbprint; the private key stays in the Windows store and is never exported.
+
+`ImmichClient` presents the selected certificate on every request: the connection test, sync, uploads, opening files and the thumbnail provider. A selected certificate that is missing, expired or unusable fails with `ClientCertificateException` instead of connecting without it, and so does an `http://` address. Server certificate checks stay as they are. Redirects are not followed while a certificate is selected, so the certificate and the API key go only to the configured address; users enter the server's final address. With no certificate selected, nothing changes. After a renewal, the user refreshes the list, selects the new certificate and connects again.
+
+Certificates whose key asks for anything when used are not supported: strong private key protection (a password, or a confirmation), smart cards and other PINs. Explorer's thumbnails are fetched in a background process, so each one would raise its own prompt, and most time out. `ClientCertificateKeyCheck` (main app only) refuses such a certificate when it is picked, without saving it, and again before Test connection and Connect. It opens the key and makes one throwaway signature with Windows' silent flags, which fail with `NTE_SILENT_CONTEXT` when the key would prompt, and it also reads the CNG key's UI policy and whether the key is on removable hardware, since a PIN entered earlier in the same process can be cached.
+
+Checked in the Windows 11 test VM on Dec 1, 2026, with keys created there: a CNG key with a password, a CNG key that asks only for confirmation and a legacy CSP key with medium protection were all refused, with the UI policy read and, separately, with the silent signature alone; unprotected RSA, ECDSA and legacy CSP keys passed; and no prompt appeared during any check. Not checked: smart cards, Windows Hello and TPM-backed keys, which have no test hardware.
+
+Also checked in that VM, the same day, through a Caddy proxy requiring a client certificate in front of the fake Immich server: with a plain certificate the drive connected and synced, Explorer showed thumbnails through the thumbnail provider, and opening the 12 MB photo downloaded it in full. A certificate from another CA gave "Could not connect" with the certificate hint on Test connection and "Can't reach the Immich server" on Connect, since a refused handshake looks like an unreachable server; a removed certificate gave the "wasn't found" message and the picker showed it as not found.
+
+`tests/ImmichDrive.ClientCertificates.Tests` checks the certificate filter and runs `ImmichClient` against a local proxy that requires a client certificate; its README says what it leaves out.
+
 ## Timeline (the source of the date layout)
 
 1. **Buckets**: `GET /api/timeline/buckets?size=MONTH`

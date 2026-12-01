@@ -36,6 +36,7 @@ Update a row when a native speaker reviews that catalog.
 - **File Explorer** uses Windows' own name in each language: Explorador de archivos, Explorateur de fichiers, Datei-Explorer, 文件资源管理器, Explorador de Arquivos, エクスプローラー.
 - **Drive** (the folder ImmichDrive presents) is unidad, lecteur, Laufwerk, 驱动器, unidade, ドライブ.
 - **API key** is clave de API, clé d'API, API-Schlüssel, API 密钥, chave de API, API キー.
+- **Client certificate** (the optional mTLS certificate on the Connection page) is certificado de cliente, certificat client, Clientzertifikat, 客户端证书, certificado de cliente, クライアント証明書. The store location uses Windows' own names: Current User > Personal is Usuario actual > Personal, Utilisateur actuel > Personnel, Aktueller Benutzer > Eigene Zertifikate, 当前用户 > 个人, Usuário Atual > Pessoal, [現在のユーザー] > [個人]; strong private key protection is protección segura de clave privada, protection renforcée de la clé privée, hohe Sicherheit für den privaten Schlüssel, 强私钥保护, proteção de chave privada forte, 秘密キーの強力な保護.
 - **Pinned photos** (Windows' "Always keep on this device") are fotos ancladas, photos épinglées, angeheftete Fotos, 已固定的照片, fotos fixadas, ピン留めした写真.
 
 ## What stays English (LOC-13)

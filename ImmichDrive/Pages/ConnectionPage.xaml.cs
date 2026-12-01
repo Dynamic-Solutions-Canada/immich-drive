@@ -37,6 +37,7 @@ public sealed partial class ConnectionPage : Page
         UpdateInsecureUrlWarning();
         ApiKeyBox.Password = ApiKeyStore.ApiKey;
         FolderBox.Text = s.EffectiveSyncRootPath;
+        LoadCertificates(s.ClientCertificateThumbprint);
         UpdateButtons();
         ShowUnreadableKeyNotice();
     }
@@ -60,6 +61,7 @@ public sealed partial class ConnectionPage : Page
     {
         ShowUserReadNote();
         UpdateInsecureUrlWarning();
+        RelabelCertificates();
         RenderResult();
     }
 
@@ -159,6 +161,7 @@ public sealed partial class ConnectionPage : Page
         var s = SettingsManager.Current;
         s.ServerUrl = ServerBox.Text.Trim();
         bool keySaved = ApiKeyStore.TrySet(ApiKeyBox.Password);
+        s.ClientCertificateThumbprint = SelectedCertificateThumbprint;
         // Note: the drive folder is NOT written from here — it's read-only in the UI and only ever
         // changed via ChangeFolder_Click (which also moves the drive when it's live).
         SettingsManager.SaveSettings();
@@ -319,8 +322,20 @@ public sealed partial class ConnectionPage : Page
         TestButton.IsEnabled = false;
         try
         {
+            string thumbprint = SettingsManager.Current.ClientCertificateThumbprint;
+            if (await Task.Run(() => ClientCertificateKeyCheck.Verify(thumbprint)) is { } certificateProblem)
+            {
+                ShowResult(InfoBarSeverity.Error, "connection.test-unreachable-title", certificateProblem);
+                if (!keySaved)
+                {
+                    NoteKeyNotSaved();
+                }
+
+                return;
+            }
+
             using var client = new ImmichClient(SettingsManager.Current.ServerUrl, ApiKeyStore.ApiKey,
-                TimeSpan.FromSeconds(15));
+                TimeSpan.FromSeconds(15), thumbprint);
             var (reachability, who) = await client.ProbeAsync();
             if (reachability == ImmichReachability.Ok)
             {
@@ -334,14 +349,19 @@ public sealed partial class ConnectionPage : Page
             }
             else
             {
-                ShowResult(InfoBarSeverity.Error, "connection.test-unreachable-title",
-                    new LocalizedMessage("connection.test-unreachable"));
+                // With a client certificate, a refused certificate or a redirect also ends up here.
+                string hint = thumbprint.Length > 0 ? "connection.test-unreachable-certificate" : "connection.test-unreachable";
+                ShowResult(InfoBarSeverity.Error, "connection.test-unreachable-title", new LocalizedMessage(hint));
             }
 
             if (!keySaved)
             {
                 NoteKeyNotSaved();
             }
+        }
+        catch (ClientCertificateException ex)
+        {
+            ShowResult(InfoBarSeverity.Error, "connection.test-unreachable-title", ClientCertificateKeyCheck.Describe(ex.Problem));
         }
         finally
         {

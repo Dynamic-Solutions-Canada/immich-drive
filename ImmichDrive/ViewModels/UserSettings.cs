@@ -35,6 +35,9 @@ public partial class UserSettings : ObservableObject
     [JsonPropertyName(Models.StoredApiKey.LegacySettingsField)]
     public string? PendingLegacyApiKey { get; set; }
 
+    /// <summary>Optional CurrentUser/Personal client certificate. Only the public thumbprint is stored.</summary>
+    [ObservableProperty] public partial string ClientCertificateThumbprint { get; set; } = "";
+
     /// <summary>Whether the drive should be connected/registered.</summary>
     [ObservableProperty] public partial bool Connected { get; set; }
 
@@ -93,6 +96,7 @@ public partial class UserSettings : ObservableObject
     public void CompleteInitialization()
     {
         ServerUrl ??= "";
+        ClientCertificateThumbprint ??= "";
         SyncRootPath ??= "";
         _initializing = false;
     }

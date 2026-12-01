@@ -17,11 +17,12 @@ public static class SettingsFile
     private static readonly Lazy<WinUIAppKit.Settings.ProtectedStore> Credentials = new(() => CredentialStore.Create());
 
     /// <summary>
-    /// The server URL from settings.json and the API key from the protected store, or null when
-    /// either is missing. Read-only: never migrates, writes or deletes anything, because the app
-    /// owns those files and may be writing them at the same moment.
+    /// The server URL and optional client-certificate thumbprint from settings.json and the API key
+    /// from the protected store, or null when the URL or key is missing. Read-only: never migrates,
+    /// writes or deletes anything, because the app owns those files and may be writing them at the
+    /// same moment.
     /// </summary>
-    public static (string ServerUrl, string ApiKey)? ReadConnection()
+    public static (string ServerUrl, string ApiKey, string ClientCertificateThumbprint)? ReadConnection()
     {
         try
         {
@@ -40,7 +41,8 @@ public static class SettingsFile
                 return null;
             }
 
-            return (url, key);
+            string thumbprint = root.TryGetProperty("ClientCertificateThumbprint", out var cert) ? cert.GetString() ?? "" : "";
+            return (url, key, thumbprint);
         }
         catch { return null; }
     }

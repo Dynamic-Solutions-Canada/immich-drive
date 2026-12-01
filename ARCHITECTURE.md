@@ -161,6 +161,14 @@ not protect against software already running as the same user.
   `%AppData%\ImmichDrive`, where the file remains after the app is removed; delete that folder to
   remove it.
 
+### Optional client certificate (mTLS)
+
+A client certificate is never copied: it stays in Windows' Current User > Personal store, and
+`settings.json` holds only its public thumbprint (`ClientCertificateThumbprint`). Both processes
+load it from the store by thumbprint and present it only to the configured server, with redirects
+off. Certificates whose key would prompt for a password, PIN or confirmation are refused; see
+[docs/immich-api.md](docs/immich-api.md).
+
 ## 7. Theme / window / tray
 
 The shared plumbing comes from winui-app-kit (`external/winui-app-kit`, pinned to a release tag):
