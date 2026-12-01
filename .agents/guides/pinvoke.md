@@ -7,7 +7,8 @@
   come from winui-app-kit, which holds their Win32 declarations; this app declares none of its own
   for them. Do not add tray or window P/Invoke here; extend the kit instead.
 - Cloud Files API P/Invoke lives in `ImmichDrive/Classes/CloudFilter/CfApi.cs`. A one-off `SHChangeNotify`
-  declaration lives in `ImmichDrive/Services/DriveSecurity.cs`. The thumbnail extension keeps
+  declaration lives in `ImmichDrive/Services/DriveSecurity.cs`. The client certificate key check's
+  crypt32, ncrypt and advapi32 declarations live in `ImmichDrive/Services/ClientCertificateKeyCheck.cs`. The thumbnail extension keeps
   its shell-COM P/Invoke in `ImmichDrive.ThumbnailProvider/`.
 - Prefer `[LibraryImport]` (source-generated, AOT/trim-safe) for new declarations; use
   `[DllImport]` only where a marshalling pattern isn't yet supported by the generator.

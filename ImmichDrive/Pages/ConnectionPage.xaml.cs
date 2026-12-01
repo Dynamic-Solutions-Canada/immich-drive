@@ -61,6 +61,7 @@ public sealed partial class ConnectionPage : Page
     {
         ShowUserReadNote();
         UpdateInsecureUrlWarning();
+        RelabelCertificates();
         RenderResult();
     }
 
@@ -145,40 +146,6 @@ public sealed partial class ConnectionPage : Page
         RenderResult();
     }
 
-    private void LoadCertificates(string selected)
-    {
-        CertificateCombo.Items.Clear();
-        CertificateCombo.Items.Add(new ComboBoxItem { Content = "None", Tag = "" });
-        CertificateCombo.SelectedIndex = 0;
-        try
-        {
-            foreach (var certificate in ClientCertificates.ListAvailable())
-            {
-                var item = new ComboBoxItem { Content = certificate.Label, Tag = certificate.Thumbprint };
-                CertificateCombo.Items.Add(item);
-                if (certificate.Thumbprint.Equals(selected, StringComparison.OrdinalIgnoreCase))
-                    CertificateCombo.SelectedItem = item;
-            }
-        }
-        catch (Exception)
-        {
-            ResultBar.IsOpen = true;
-            ResultBar.Severity = InfoBarSeverity.Error;
-            ResultBar.Title = "Cannot read client certificates";
-            ResultBar.Message = "Check access to your Windows Current User > Personal certificate store.";
-        }
-        // Never silently replace a missing/expired configured certificate with None.
-        if (!string.IsNullOrEmpty(selected) && CertificateCombo.SelectedIndex == 0)
-        {
-            var missing = new ComboBoxItem { Content = "Previously selected certificate unavailable - refresh or choose a replacement", Tag = selected };
-            CertificateCombo.Items.Add(missing);
-            CertificateCombo.SelectedItem = missing;
-        }
-    }
-
-    private void RefreshCertificates_Click(object sender, RoutedEventArgs e) =>
-        LoadCertificates((CertificateCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "");
-
     private void UpdateButtons()
     {
         bool online = DriveManager.Current.Status == DriveStatus.Online;
@@ -194,7 +161,7 @@ public sealed partial class ConnectionPage : Page
         var s = SettingsManager.Current;
         s.ServerUrl = ServerBox.Text.Trim();
         bool keySaved = ApiKeyStore.TrySet(ApiKeyBox.Password);
-        s.ClientCertificateThumbprint = (CertificateCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
+        s.ClientCertificateThumbprint = SelectedCertificateThumbprint;
         // Note: the drive folder is NOT written from here — it's read-only in the UI and only ever
         // changed via ChangeFolder_Click (which also moves the drive when it's live).
         SettingsManager.SaveSettings();
@@ -355,8 +322,20 @@ public sealed partial class ConnectionPage : Page
         TestButton.IsEnabled = false;
         try
         {
+            string thumbprint = SettingsManager.Current.ClientCertificateThumbprint;
+            if (await Task.Run(() => ClientCertificateKeyCheck.Verify(thumbprint)) is { } certificateProblem)
+            {
+                ShowResult(InfoBarSeverity.Error, "connection.test-unreachable-title", certificateProblem);
+                if (!keySaved)
+                {
+                    NoteKeyNotSaved();
+                }
+
+                return;
+            }
+
             using var client = new ImmichClient(SettingsManager.Current.ServerUrl, ApiKeyStore.ApiKey,
-                TimeSpan.FromSeconds(15), SettingsManager.Current.ClientCertificateThumbprint);
+                TimeSpan.FromSeconds(15), thumbprint);
             var (reachability, who) = await client.ProbeAsync();
             if (reachability == ImmichReachability.Ok)
             {
@@ -370,8 +349,9 @@ public sealed partial class ConnectionPage : Page
             }
             else
             {
-                ShowResult(InfoBarSeverity.Error, "connection.test-unreachable-title",
-                    new LocalizedMessage("connection.test-unreachable"));
+                // With a client certificate, a refused certificate or a redirect also ends up here.
+                string hint = thumbprint.Length > 0 ? "connection.test-unreachable-certificate" : "connection.test-unreachable";
+                ShowResult(InfoBarSeverity.Error, "connection.test-unreachable-title", new LocalizedMessage(hint));
             }
 
             if (!keySaved)
@@ -379,12 +359,9 @@ public sealed partial class ConnectionPage : Page
                 NoteKeyNotSaved();
             }
         }
-        catch (Exception ex)
+        catch (ClientCertificateException ex)
         {
-            ResultBar.IsOpen = true;
-            ResultBar.Severity = InfoBarSeverity.Error;
-            ResultBar.Title = "Could not connect";
-            ResultBar.Message = ex.Message;
+            ShowResult(InfoBarSeverity.Error, "connection.test-unreachable-title", ClientCertificateKeyCheck.Describe(ex.Problem));
         }
         finally
         {

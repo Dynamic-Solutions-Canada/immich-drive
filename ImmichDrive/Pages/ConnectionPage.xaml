@@ -85,12 +85,22 @@
                         <Button x:Name="ChangeFolderButton" Grid.Column="1" l10n:Localize.Content="connection.change-folder"
                                 Click="ChangeFolder_Click" VerticalAlignment="Bottom" />
                     </Grid>
-                    <StackPanel Spacing="6">
-                        <ComboBox x:Name="CertificateCombo" Header="Client certificate (optional)"
-                                  HorizontalAlignment="Stretch" />
-                        <TextBlock Text="For servers requiring mTLS. Install your certificate in Windows Current User > Personal, then refresh."
-                                   TextWrapping="Wrap" Opacity="0.7" />
-                        <Button Content="Refresh certificates" Click="RefreshCertificates_Click" />
+                    <!-- Optional client certificate (mTLS). Below the drive folder, so the Store's
+                         Connection screenshot, which ends at the permissions note, is unchanged. -->
+                    <StackPanel Spacing="8">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="CertificateCombo" Grid.Column="0" HorizontalAlignment="Stretch"
+                                      l10n:Localize.Header="connection.certificate"
+                                      SelectionChanged="CertificateCombo_SelectionChanged" />
+                            <Button Grid.Column="1" l10n:Localize.Content="connection.certificate-refresh"
+                                    Click="RefreshCertificates_Click" VerticalAlignment="Bottom" />
+                        </Grid>
+                        <TextBlock l10n:Localize.Text="connection.certificate-help"
+                                   TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
 
                     <InfoBar x:Name="ResultBar" IsOpen="False" IsClosable="False" />

@@ -36,7 +36,7 @@ A listing-only Store submission made on 2026-11-16 (submission 11529215057024224
 - **Language:** the interface is in nine languages and follows the Windows display language unless the user picks one in Settings; the drive's folder names stay English, and every locale's listing says so by naming the folders as they appear.
 - **Read-only mirror:** only `Upload` is writable; the rest of the drive cannot change or delete server content.
 - **On demand:** files download only when opened; thumbnails never download the original.
-- **Privacy:** the library stays on the user's server; the API key is stored encrypted for the Windows account and never written to the settings file or logs; no telemetry or crash reporting. Network requests go to the configured Immich server, the public "Our other apps" catalog, and, in development builds only, GitHub's release check.
+- **Privacy:** the library stays on the user's server; the API key is stored encrypted for the Windows account and never written to the settings file or logs; no telemetry or crash reporting. An optional client certificate stays in the Windows certificate store, with only its thumbprint in the settings file, and is presented only to the configured server. Network requests go to the configured Immich server, the public "Our other apps" catalog, and, in development builds only, GitHub's release check.
 - **Independence:** an independent third-party client, not affiliated with or endorsed by the Immich project.
 
 ## Console-only fields

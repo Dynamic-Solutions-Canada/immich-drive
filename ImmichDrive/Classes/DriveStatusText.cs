@@ -78,4 +78,7 @@ internal static class DriveStatusText
 
     /// <summary>A local date and time for status text, in the region's short format.</summary>
     public static string ShortDateTime(DateTimeOffset utc) => utc.ToLocalTime().ToString("g");
+
+    /// <summary>A local calendar date, such as a certificate's expiry, in the region's short format.</summary>
+    public static string ShortDate(DateTime local) => local.ToString("d");
 }

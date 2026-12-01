@@ -39,6 +39,15 @@ public sealed class ImmichClient : IDisposable
     /// </summary>
     public Action<string, int>? AreaRefused { get; init; }
 
+    /// <param name="serverUrl">The Immich server address, with or without the trailing <c>/api</c>.</param>
+    /// <param name="apiKey">Sent as <c>x-api-key</c> on every request.</param>
+    /// <param name="timeout">Per-request timeout; 100 seconds when null.</param>
+    /// <param name="clientCertificateThumbprint">
+    /// The client certificate (mTLS) to present, from Current User > Personal, or null or empty for
+    /// none. When set, the address must be https:// and redirects are not followed. Throws
+    /// <see cref="ClientCertificateException"/> when the certificate cannot be used, rather than
+    /// connecting without it.
+    /// </param>
     public ImmichClient(string serverUrl, string apiKey, TimeSpan? timeout = null, string? clientCertificateThumbprint = null)
     {
         ApiBase = NormalizeApiBase(serverUrl);
@@ -48,7 +57,10 @@ public sealed class ImmichClient : IDisposable
             if (!string.IsNullOrWhiteSpace(clientCertificateThumbprint))
             {
                 if (!Uri.TryCreate(ApiBase, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-                    throw new InvalidOperationException("A client certificate requires an HTTPS server URL.");
+                {
+                    throw new ClientCertificateException(ClientCertificateProblem.RequiresHttps);
+                }
+
                 // Keep the selected client identity and API key on the configured server.
                 handler.AllowAutoRedirect = false;
                 _clientCertificate = ClientCertificates.Load(clientCertificateThumbprint);

@@ -77,7 +77,7 @@ public static class SettingsManager
     /// writes a fresh one and applies the default theme and language at once.
     /// <para>
     /// What resets is the user's preferences: theme, language and the settings window's placement. The
-    /// drive's connection and bookkeeping carry over (server URL, drive folder, connected flag, layout
+    /// drive's connection and bookkeeping carry over (server URL, client certificate, drive folder, connected flag, layout
     /// and registration versions, last sync, last known version): clearing them would leave the sync
     /// root registered at a folder the app no longer knows and force a full rebuild, and the
     /// Connection page's Disconnect is how a user drops the drive. Start with Windows is Windows' state
@@ -93,6 +93,7 @@ public static class SettingsManager
 
         // Carry the drive over before initialization ends, so no change handler runs for it.
         _current.ServerUrl = drive.ServerUrl;
+        _current.ClientCertificateThumbprint = drive.ClientCertificateThumbprint;
         _current.Connected = drive.Connected;
         _current.SyncRootPath = drive.SyncRootPath;
         _current.LastSyncUtc = drive.LastSyncUtc;

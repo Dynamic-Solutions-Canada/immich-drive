@@ -96,10 +96,7 @@ loading there, and the returned HBITMAP format.
 ## Constraints
 
 - Drives the shell's thumbnail UX: **no WinUI, no NLog, minimal allocations**, fail fast and quiet.
-- Linked source (`ImmichAsset`, `ImmichClient`, `AssetIndex`, `SharedPaths`, `SettingsFile`,
+- Linked source (`ImmichAsset`, `ImmichClient`, `ClientCertificates`, `AssetIndex`, `SharedPaths`, `SettingsFile`,
   via `<Compile Include="..\ImmichDrive\…" Link="Shared\…" />`) must stay WinUI-free and trim-safe.
 - Use a short HTTP timeout (5 s): a slow server must not hang Explorer.
-
-The linked settings reader also reads `ClientCertificateThumbprint`. The thumbnail
-client loads that certificate from Current User / Personal, using the same mTLS
-transport as the resident app without UI prompts or private-key export.
+- An optional client certificate (mTLS): `SettingsFile` also reads `ClientCertificateThumbprint`, and the linked `ImmichClient` and `ClientCertificates` present that certificate from Current User > Personal, as the app does. This process has no window for a password or PIN prompt, which is why the app refuses certificates whose key would ask (see [immich-api.md](immich-api.md)).
