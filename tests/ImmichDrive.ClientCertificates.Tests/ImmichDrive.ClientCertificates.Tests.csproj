@@ -7,5 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../ImmichDrive/Services/ClientCertificates.cs" Link="ClientCertificates.cs" />
+    <Compile Include="../../ImmichDrive/Services/ImmichClient.cs" Link="ImmichClient.cs" />
+    <Compile Include="../../ImmichDrive/Models/ImmichAsset.cs" Link="ImmichAsset.cs" />
   </ItemGroup>
 </Project>
