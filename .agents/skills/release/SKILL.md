@@ -19,4 +19,10 @@ Goal: a tagged version whose notes-only GitHub release succeeds and whose Store 
 8. **Publish the Store draft (REL-7).** Check the draft with the read-only `inspect-store-submission.yml` workflow (`gh workflow run inspect-store-submission.yml -f submission_id=<id>`): both architectures present, the expected upload, and the price tier. Tell the user what it shows; the ingested regional prices are visible only in Partner Center, so ask the user to check them there. Then run `store-publish.yml` manually on tag `vX.Y.Z` with `submit_draft` set to the draft ID and `no_commit` unchecked: `gh workflow run store-publish.yml --ref vX.Y.Z -f submit_draft=<id> -f no_commit=false`. Confirm it reaches `Certification`. Recovery options are in [docs/packaging.md](../../../docs/packaging.md).
 9. **Post-release (REL-9).** Update the promo catalog entry and the website page if this release changes what they say. Bump the `external/` submodules only when kit or promo code changed.
 
+## Pending for the next release
+
+Do these in step 9 of the first release that includes them, then delete the item from this list in the same change.
+
+- **Client certificates (PR #2): privacy policy.** In the website repo's `privacy/immichdrive.php`, add this bullet to `handled` (approved Dec 1, 2026) and update `updated`: "Your client certificate, if your server requires one: it stays in the Windows certificate store, and the app saves only its thumbprint (a public fingerprint) in its settings and presents the certificate only to the server you entered."
+
 Report: the version and tag, both workflow results with links, the Store submission state, the post-release steps done, and anything the user must still check.

@@ -62,6 +62,8 @@ Certificates whose key asks for anything when used are not supported: strong pri
 
 Checked in the Windows 11 test VM on Dec 1, 2026, with keys created there: a CNG key with a password, a CNG key that asks only for confirmation and a legacy CSP key with medium protection were all refused, with the UI policy read and, separately, with the silent signature alone; unprotected RSA, ECDSA and legacy CSP keys passed; and no prompt appeared during any check. Not checked: smart cards, Windows Hello and TPM-backed keys, which have no test hardware.
 
+Also checked in that VM, the same day, through a Caddy proxy requiring a client certificate in front of the fake Immich server: with a plain certificate the drive connected and synced, Explorer showed thumbnails through the thumbnail provider, and opening the 12 MB photo downloaded it in full. A certificate from another CA gave "Could not connect" with the certificate hint on Test connection and "Can't reach the Immich server" on Connect, since a refused handshake looks like an unreachable server; a removed certificate gave the "wasn't found" message and the picker showed it as not found.
+
 `tests/ImmichDrive.ClientCertificates.Tests` checks the certificate filter and runs `ImmichClient` against a local proxy that requires a client certificate; its README says what it leaves out.
 
 ## Timeline (the source of the date layout)
