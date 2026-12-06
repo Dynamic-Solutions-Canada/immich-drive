@@ -9,9 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.microsoft.com/detail/9MWC6165N7DH">
-    <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get ImmichDrive from the Microsoft Store" height="56">
-  </a>
+  <a href="https://apps.microsoft.com/detail/9MWC6165N7DH"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get ImmichDrive from the Microsoft Store" height="56" align="middle"></a>
 </p>
 
 <p align="center">
