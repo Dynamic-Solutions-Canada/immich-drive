@@ -15,15 +15,15 @@
 </p>
 
 <p align="center">
-  <img src="store-assets/web/screenshots/00-explorer-thumbnails-dark.png" alt="Real thumbnails on demand inside a month folder" width="760">
+  <img src="store-assets/microsoft/screenshots/en-US/00-hero-dark.png" alt="ImmichDrive's name and the headline &quot;Your Immich photos, right in File Explorer.&quot; on a gold panel, beside File Explorer, enlarged, showing the drive's 2026-08 August folder: landscape and seaside photos with real thumbnails, each marked as an online-only file." width="760">
 </p>
 
 <p align="center">
-  <img src="store-assets/web/screenshots/01-explorer-library-dark.png" alt="The library in File Explorer: date folders plus Albums, Favorites, Partners and Upload" width="760">
-</p>
-
-<p align="center">
-  <img src="store-assets/web/screenshots/03-tray-flyout-dark.png" alt="The system tray flyout showing the drive is up to date" width="380">
+  <img src="store-assets/web/screenshots/01-explorer-library-dark.png" alt="The library in File Explorer: date folders plus Albums, Favorites, Partners and Upload" width="250">
+  &nbsp;
+  <img src="store-assets/web/screenshots/02-home-dark.png" alt="ImmichDrive's Home page in the dark theme: Online, connected as Alex Rivera, the drive folder C:\ImmichDrive with the time it was last updated, and Open drive folder and Refresh buttons." width="250">
+  &nbsp;
+  <img src="store-assets/web/screenshots/03-tray-flyout-dark.png" alt="The system tray flyout showing the drive is up to date" width="250">
 </p>
 
 Take a photo on your phone, let it sync to Immich, and then pick it straight from your computer's file picker, without opening the Immich web app, downloading anything by hand, or filling up your disk. When you open or attach a photo, ImmichDrive fetches just that file and hands it to the app that asked for it, which is ideal for attaching a recent photo to an email, a form or a listing.
