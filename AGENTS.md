@@ -48,7 +48,7 @@ Before finishing a change, run `npm run validate` and `npm run verify:desktop`, 
 
 ## Release
 
-Releases are tag-driven: a `v*` tag makes `build-msix.yml` create a notes-only GitHub release and `store-publish.yml` submit to the Microsoft Store. Use the `release` skill.
+Releases are tag-driven: a `v*` tag makes `build-msix.yml` create a notes-only GitHub release and `store-publish.yml` submit to the Microsoft Store. Use the `release` skill. The skill ends by bringing the website's ImmichDrive pages (product page, privacy policy, images) in line with the release and deploying them (REL-9, D-133), without waiting to be asked.
 
 ## Guidance map
 
