@@ -370,15 +370,12 @@ FodyWeavers.xsd
 # The template's [Rr]elease/ build-output rule would otherwise hide the release skill (AI-7).
 !/.agents/skills/release/
 
-# The Claude desktop app's session worktrees (HYG-6, D-131). This moves into the shared
-# block below when the repo adopts a winui-app-kit release that carries it.
-/.claude/worktrees/
-
 # Shared block (HYG-6), from winui-app-kit build/shared.gitignore. Paste it unchanged as the last part
 # of every repo's .gitignore, so no earlier line can un-ignore what it covers. Change it in the kit.
 /.artifacts/
 /.windows-build/
 /.worktrees/
+/.claude/worktrees/
 .secrets/
 .aws/
 .env

@@ -26,9 +26,6 @@
       "Immich Drive"
     ]
   },
-  "notices": {
-    "about_source": "ImmichDrive/Classes/AboutContent.cs"
-  },
   "localization": {
     "catalog_dir": "ImmichDrive/Localization/Catalogs"
   }
