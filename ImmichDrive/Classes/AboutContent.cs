@@ -12,12 +12,6 @@ namespace ImmichDrive.Classes;
 /// </summary>
 internal static class AboutContent
 {
-    /// <summary>
-    /// Where the generated notices live in the repo, relative to its root. `npm run check:notices`
-    /// fails if this stops matching the notices output (`notices.about_source` in windows-build.json).
-    /// </summary>
-    public const string NoticesPath = "ImmichDrive/THIRD-PARTY-NOTICES.txt";
-
     /// <summary>The product's registered privacy policy (DOCS-8). Permanent once the app ships (BRAND-11).</summary>
     public static readonly Uri PrivacyPolicy = new("https://www.dynamic-solutions.ca/privacy/immichdrive");
 
@@ -39,9 +33,8 @@ internal static class AboutContent
             Support = support,
             License = license,
 
-            // The generated notices ship in the package (HYG-3); the link opens the same file in the
-            // repo, since a packaged app cannot hand a file inside its install folder to the browser.
-            ThirdPartyNotices = new Uri(source + "/blob/main/" + NoticesPath),
+            // The kit's packaging writes the notices into every package (HYG-3); the link opens that copy.
+            ThirdPartyNotices = AboutInfo.BundledThirdPartyNotices,
 
             ExtraCards =
             [

@@ -38,10 +38,10 @@ Read [.agents/guides/code-conventions.md](.agents/guides/code-conventions.md) be
 | `npm run package:desktop:dev` | A signed dev package builds | That it installs or runs |
 | `npm run install:desktop` | The dev package updates in place and launches | Behaviour; check it in the running app |
 | `npm test` | Every portable harness under `tests/` and every Store workflow script test pass, on Linux (host .NET SDK or Docker; run as a non-root user) | Windows data protection, the shell, the installed app; each harness README says what it leaves out |
-| `npm run validate` | The whole Linux gate passes: format, ignore block, icons, l10n, listing, notices, screenshots, hero and fake Immich checks, then `npm test` ([docs/development.md](docs/development.md) has each; the screenshot commands are in `store-assets/README.md`) | A Windows compile; also run `verify:desktop` |
+| `npm run validate` | The whole Linux gate passes: format, notices, ignore block, kit workflow tag, icons, l10n, listing, screenshots, hero and fake Immich checks, then `npm test` ([docs/development.md](docs/development.md) has each; the screenshot commands are in `store-assets/README.md`) | A Windows compile; also run `verify:desktop` |
 | `npm run icons` | Writes every app icon from `assets/brand/` (devkit; checked by `check:icons`) | How the icon looks on light and dark taskbars. The offline tray icon is not generated |
 | `npm run hero` | Draws the first Store screenshot in every listing locale (devkit; checked by `check:hero`) | That the text reads well; the maintainer approves new heroes |
-| `npm run generate:notices` | Rewrites `ImmichDrive/THIRD-PARTY-NOTICES.txt` from the NuGet restore graph; run after a package change | Completeness for files outside NuGet |
+| `npm run notices` | The kit's notices generator writes a preview to `.artifacts/THIRD-PARTY-NOTICES.txt` and fails when a package's licence can't be shipped; the packaging script writes the real file into every package, so nothing is committed | Completeness for files outside NuGet |
 | `npm run format` | Rewrites every C# project (not `external/`) to the root `.editorconfig`, which is winui-app-kit's copied unchanged | Behaviour; review the diff |
 
 Before finishing a change, run `npm run validate` and `npm run verify:desktop`, plus `npm run package:desktop:dev` when the thumbnail provider or a file linked into it changed. Use the `desktop` skill for build and install requests.
