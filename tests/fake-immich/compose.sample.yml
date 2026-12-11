@@ -1,6 +1,6 @@
 # Serve the sample library (README.md, "Sample library") instead of the synthetic one, for the Store
 # screenshots. Download it first with fetch_sample_library.py, then add this file to the usual command:
-#   FAKE_IMMICH_NETWORK=windows-dev_default SAMPLE_LOCALE=de-DE docker compose -f tests/fake-immich/compose.yml -f tests/fake-immich/compose.sample.yml up -d
+#   SAMPLE_LOCALE=de-DE docker compose -f tests/fake-immich/compose.yml -f tests/fake-immich/compose.sample.yml up -d
 # SAMPLE_LOCALE (default en-US) picks the listing language whose people and album names it shows, from
 # store-assets/capture/sample-data.json; recreate the container for each language.
 # No thumbnail fails on purpose here, so every placeholder shows its photo.

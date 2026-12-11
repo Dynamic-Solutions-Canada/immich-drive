@@ -1,8 +1,9 @@
-# The fake Immich server for ImmichDrive's VM checks (README.md). It joins a test VM's own Docker
-# network, so the guest reaches it through the VM's NAT and nothing is published on the host.
-#   FAKE_IMMICH_NETWORK=windows-dev_default docker compose -f tests/fake-immich/compose.yml up -d
+# The fake Immich server for ImmichDrive's VM checks (README.md). It listens on this machine's loopback
+# only; vm-link.sh carries it into a test VM through an SSH reverse tunnel, so the guest reaches it at
+# its own 127.0.0.1 and nothing is published beyond this machine.
+#   docker compose -f tests/fake-immich/compose.yml up -d
+#   tests/fake-immich/vm-link.sh forward win10        # or win11
 #   docker compose -f tests/fake-immich/compose.yml down
-# Default network: windows10-test_default. Start the VM first, since its compose project creates the network.
 name: fake-immich
 services:
   fake-immich:
@@ -16,10 +17,6 @@ services:
     read_only: true
     mem_limit: 128m
     memswap_limit: 128m
-    networks:
-      - vm
+    ports:
+      - 127.0.0.1:2283:2283
     restart: "no"
-networks:
-  vm:
-    name: ${FAKE_IMMICH_NETWORK:-windows10-test_default}
-    external: true

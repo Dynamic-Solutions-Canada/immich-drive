@@ -1,6 +1,6 @@
 # ImmichDrive's Store screenshots in one listing language (store-assets/README.md, "Screenshots"). ASCII only.
 #
-# Run by capture.sh through app_test_ui, in the guest's desktop session, after screenshot-desktop.ps1
+# Run by capture-locale.sh through app_test_ui, in the guest's desktop session, after screenshot-desktop.ps1
 # -Mode Prepare, with the dev package installed, the session proxy and the fake Immich server serving
 # this locale's sample names, and Windows in this locale's display language. Reads its inputs from
 # C:\apptest\capture-input.json (locale, scale) and the server address from sample-data.json, connects
@@ -130,7 +130,7 @@ function Get-SettingsWindow {
 
 # Windows itself must already be in this language; the app is set to it below.
 $ui = Get-DisplayLanguage   # not Get-UICulture, which reads en-US for zh-CN and ja-JP in a console (ui-lib.ps1)
-if ($ui -ne $locale) { throw "Windows is in $ui, not ${locale}; switch it first (capture.sh, CAPTURE_PREPARE_LOCALE)" }
+if ($ui -ne $locale) { throw "Windows is in $ui, not ${locale}; switch it first (capture-locales.sh does)" }
 
 New-Item -ItemType Directory -Force $UiOut | Out-Null
 Get-ChildItem $UiOut -File | Where-Object Extension -in '.png', '.json' | Remove-Item
@@ -141,6 +141,24 @@ Start-Sleep -Seconds 2
 # in a path) and the app's own language, which matches Windows'.
 $pkg = Get-AppxPackage -Name ImmichDrive
 $dataDir = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalCache\Roaming\ImmichDrive"
+
+<#
+Start the app from nothing, as on a fresh install. Every language is captured in one session
+(capture-locales.sh), so the previous language left its connection behind: the encrypted API key and
+caches in the data folder, the drive's sync root registration and its placeholder folder. The sync
+root goes first (ids start with "ImmichDrive.", as SyncRootService registers them), since Windows
+refuses to delete a registered root's placeholders.
+#>
+function Reset-AppState {
+    $manager = [Windows.Storage.Provider.StorageProviderSyncRootManager, Windows.Storage, ContentType = WindowsRuntime]
+    foreach ($root in $manager::GetCurrentSyncRoots()) {
+        if ($root.Id -like 'ImmichDrive.*') { $manager::Unregister($root.Id) }
+    }
+    foreach ($path in $dataDir, $driveRoot) {
+        if (Test-Path $path) { Remove-Item $path -Recurse -Force }
+    }
+}
+Reset-AppState
 New-Item -ItemType Directory -Force $dataDir | Out-Null
 $settings = [ordered]@{ SyncRootPath = $driveRoot; Language = $locale }
 [IO.File]::WriteAllText((Join-Path $dataDir 'settings.json'), ($settings | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))

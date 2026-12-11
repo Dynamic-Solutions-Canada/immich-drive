@@ -1,0 +1,24 @@
+# A Caddy HTTPS proxy in front of the fake, for the Store screenshots (store-assets/README.md): the
+# Connection page then shows a normal https address, one per listing language (each language's
+# `server` in store-assets/capture/sample-data.json). vm-link.sh writes the Caddyfile from those names
+# and carries port 443 into the guest, whose hosts file points the names at 127.0.0.1. Caddy's own
+# internal CA (6-day certificates, so they are still valid at a capture's pinned clock) is trusted
+# only inside the throwaway capture session.
+#   tests/fake-immich/vm-link.sh up win11 --https [--sample <locale>]
+services:
+  fake-immich-proxy:
+    # Current stable, checked 2026-12-11; check Docker Hub before bumping.
+    image: caddy:2.11.9
+    container_name: fake-immich-proxy
+    volumes:
+      - ../../.artifacts/fake-immich/Caddyfile:/etc/caddy/Caddyfile:ro
+    tmpfs:
+      - /data
+      - /config
+    ports:
+      - 127.0.0.1:8443:443
+    mem_limit: 128m
+    memswap_limit: 128m
+    depends_on:
+      - fake-immich
+    restart: "no"

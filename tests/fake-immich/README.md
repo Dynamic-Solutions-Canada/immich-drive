@@ -1,6 +1,6 @@
 # Fake Immich server
 
-A small stand-in for the Immich server, for checking ImmichDrive in a test VM (`windows10-test` or `windows-dev`, from windows-build-tools' app-test recipe) without a real server. A real Immich needs about 4 GB even without machine learning, which doesn't fit beside a test VM on the development machine; this needs about 45 MB.
+A small stand-in for the Immich server, for checking ImmichDrive in a test VM (`win10` or `win11`, the Proxmox VMs from windows-build-tools) without a real server. A real Immich needs about 4 GB even without machine learning, which doesn't fit beside a test VM on the development machine; this needs about 45 MB.
 
 ## What it serves
 
@@ -22,7 +22,7 @@ The photos are never committed. Download them, then start the fake with the over
 
 ```bash
 python3 -I tests/fake-immich/fetch_sample_library.py          # into .artifacts/sample-library, hashes checked
-FAKE_IMMICH_NETWORK=windows-dev_default SAMPLE_LOCALE=en-US docker compose -f tests/fake-immich/compose.yml -f tests/fake-immich/compose.sample.yml up -d
+tests/fake-immich/vm-link.sh up win11 --sample en-US                  # add --https for the proxy (below)
 ```
 
 A photo whose download no longer matches its recorded hash fails the fetch, so a changed upstream file is noticed. The fake keeps the library in memory (about 32 MB, inside the same 128 MB cap), and each photo's JPEG is also its thumbnail, as Immich's "preview" size is a JPEG of about that size. No thumbnail fails on purpose in this mode.
@@ -56,21 +56,20 @@ It is not Immich. It proves ImmichDrive's Windows-side behaviour (placeholders, 
 
 ## Use
 
-Start the test VM first, since its compose project creates the network the fake joins. Then, from the repo root:
+The test VMs run on the Proxmox server, which cannot reach this machine, so the fake runs here and `vm-link.sh` carries it into the guest: the fake listens on this machine's loopback (`127.0.0.1:2283`), and an SSH reverse tunnel into the guest (Windows OpenSSH allows them on its loopback) makes it the guest's own `127.0.0.1:2283`. Nothing is published beyond this machine and nothing changes on the Proxmox server. Start the VM first (`vm/remote.sh up win10` in windows-build-tools), then, from the repo root:
 
 ```bash
-FAKE_IMMICH_NETWORK=windows10-test_default docker compose -f tests/fake-immich/compose.yml up -d
-docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' fake-immich
+tests/fake-immich/vm-link.sh up win10        # or win11
 ```
 
-Use `windows-dev_default` for the Windows 11 VM. In the guest, connect ImmichDrive to `http://<that address>:2283` with the API key `test-key`. The address is plain `http://`, so the Connection page also shows the unencrypted-connection warning (FIX-064), and connecting still works. The guest reaches the fake through the VM's NAT; no port is published on the host.
-
-Afterwards:
+In the guest, connect ImmichDrive to `http://127.0.0.1:2283` with the API key `test-key`. The address is plain `http://`, so the Connection page also shows the unencrypted-connection warning (FIX-064), and connecting still works. The tunnel is an SSH session into the guest, so it ends when the guest restarts: `tests/fake-immich/vm-link.sh forward win10` opens it again. Afterwards:
 
 ```bash
-docker compose -f tests/fake-immich/compose.yml down
+tests/fake-immich/vm-link.sh down win10
 ```
 
-The container runs `python:3.15.2-slim` with a read-only root filesystem and a 128 MB memory cap with no swap. Run it only beside a VM when the host has the memory: the VM's cap plus about 0.2 GB, and 2.5 GB left over.
+For the Store screenshots, `--https` adds a Caddy proxy (`compose.proxy.yml`, Caddy's internal CA with 6-day certificates, so they are still valid at the capture's pinned clock) in front of the fake, answering every listing language's server name from `store-assets/capture/sample-data.json` on the guest's `127.0.0.1:443`, and `vm-link.sh names win11` points those names at the guest's loopback in its hosts file and trusts Caddy's root certificate. Run `names` only in a throwaway session (`vm/remote.sh session-start`, or the capture run in store-assets/README.md), whose rollback removes both. Checked December 11, 2026 in `win10`: plain http, then https to `fotos.example.net` with the German sample names, and again after a guest restart in Japanese.
+
+The fake's container runs `python:3.15.2-slim` and the proxy `caddy:2.11.9`, each with a 128 MB memory cap and no swap (the fake also has a read-only root filesystem), so together they need about 0.3 GB on this machine.
 
 Run the script directly for a quick check on Linux: `python3 -I tests/fake-immich/fake_immich.py --port 22830`.
