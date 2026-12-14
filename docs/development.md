@@ -7,15 +7,11 @@
 
 - Windows 11 on x64 or ARM64 for the established build workflow. Building on Windows 10 22H2 has not been validated; the app's configured runtime minimum is separate from the build host.
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- Windows SDK packaging tools (`makeappx` / `makepri` / `signtool`); winui-app-kit's packaging script auto-acquires
-  them via the `Microsoft.Windows.SDK.BuildTools` NuGet package if they aren't already installed.
+- Windows SDK packaging tools (`makeappx` / `makepri` / `signtool`); winui-app-kit's packaging script auto-acquires them via the `Microsoft.Windows.SDK.BuildTools` NuGet package if they aren't already installed.
 - [lefthook](https://lefthook.dev) for the git hooks in `lefthook.yml` (they block committing signing material, credentials, app data files and files over 5 MB). The main check runs winui-app-kit's `scripts/devkit precommit`, which needs Node 22.12 or later, below 25, and installs its pinned tools inside the kit on first use. Install it once per machine, then run `lefthook install` once per clone.
-- The `external/` submodules (`git submodule update --init`): winui-app-kit supplies the shared build
-  configuration, and apps-promo the "Our other apps" page.
+- The `external/` submodules (`git submodule update --init`): winui-app-kit supplies the shared build configuration, and apps-promo the "Our other apps" page.
 
-`Directory.Build.props` holds the app version, the single source of truth, after importing
-winui-app-kit's shared build properties, which also pick the platform from the build machine's
-architecture. Override with `-p:Platform=x64` or `-p:Platform=ARM64`.
+`Directory.Build.props` holds the app version, the single source of truth, after importing winui-app-kit's shared build properties, which also pick the platform from the build machine's architecture. Override with `-p:Platform=x64` or `-p:Platform=ARM64`.
 
 ## Build the app (dev)
 
@@ -23,8 +19,7 @@ architecture. Override with `-p:Platform=x64` or `-p:Platform=ARM64`.
 npm run verify:desktop
 ```
 
-Good for iterating on the settings UI. The Cloud Files provider and the COM thumbnail handler only
-register cleanly from the packaged build, so use the MSIX for end-to-end testing.
+Good for iterating on the settings UI. The Cloud Files provider and the COM thumbnail handler only register cleanly from the packaged build, so use the MSIX for end-to-end testing.
 
 ## Build the MSIX
 
@@ -34,40 +29,21 @@ npm run package:desktop     # Store build (unsigned; the Store re-signs)
 ```
 
 - Bump the tracked version for releases only. Local dev revisions change in staging.
-- **Identity:** sideload (signed) builds swap in a local dev identity so they form a stable package
-  family that updates your install in place; `-NoSign` (Store) builds keep the real Partner Center
-  identity declared in `ImmichDriveMSIX/Package.appxmanifest`.
+- **Identity:** sideload (signed) builds swap in a local dev identity so they form a stable package family that updates your install in place; `-NoSign` (Store) builds keep the real Partner Center identity declared in `ImmichDriveMSIX/Package.appxmanifest`.
 - The app icon and MSIX images come from the SVG masters in `assets/brand/` (`icon.svg`, and `icon-mono.svg` for the light taskbar), sized by devkit through `npm run icons`, which writes `ImmichDriveMSIX/Images/`, `ImmichDrive/Resources/ImmichDrive.ico` and `.png`, and `assets/generated/` (the README, website and promo icon). The output is committed; never edit it by hand. `npm run check:icons`, part of `validate`, fails when it no longer matches the masters; it needs Node 22.12 or later, below 25. The offline tray icon is not generated; see [packaging.md](packaging.md).
 - PowerShell build scripts must be **ASCII only** (Windows PowerShell 5.1 reads BOM-less `.ps1` as ANSI).
 
 ## Releases and distribution
 
-- **The Microsoft Store is the install route**
-  ([listing](https://apps.microsoft.com/detail/9MWC6165N7DH)). There is no portable download and
-  no unpackaged download, because there is no honest one to offer: the Cloud Files sync root and
-  the `IThumbnailProvider` COM server are registered only by `Package.appxmanifest`
-  (`com:ExeServer` + `desktop3:CloudFiles`), so a build without package identity is not a working
-  product. Building the MSIX yourself, as above, is how you run your own copy.
-- **A GitHub release carries notes and the tag, nothing else.** No MSIX is attached, and the CI
-  run publishes no Actions artifact either: this is a paid app in a public repo, and an Actions
-  artifact is downloadable by anyone with read access, which on a public repo means anyone.
+- **The Microsoft Store is the install route** ([listing](https://apps.microsoft.com/detail/9MWC6165N7DH)). There is no portable download and no unpackaged download, because there is no honest one to offer: the Cloud Files sync root and the `IThumbnailProvider` COM server are registered only by `Package.appxmanifest` (`com:ExeServer` + `desktop3:CloudFiles`), so a build without package identity is not a working product. Building the MSIX yourself, as above, is how you run your own copy.
+- **A GitHub release carries notes and the tag, nothing else.** No MSIX is attached, and the CI run publishes no Actions artifact either: this is a paid app in a public repo, and an Actions artifact is downloadable by anyone with read access, which on a public repo means anyone.
 - **`ci.yml` is the push and pull request gate:** it runs `npm run validate` on Linux every time, and compiles both projects for x64 and ARM64 on Windows when app source, packaging or build configuration changed. `credential-expiry.yml` fails weekly from 60 days before the Store credential expires, using the organization variable `STORE_SECRET_EXPIRES` (`gh variable set STORE_SECRET_EXPIRES --org Dynamic-Solutions-Canada --body YYYY-MM-DD`).
-- **CI still builds the MSIX on every run** (`.github/workflows/build-msix.yml`, x64 and ARM64)
-  even though it publishes nothing. That build is the only automated check that manifest
-  stamping, `makepri`, `makeappx` and signing still work; without it, a break in packaging would
-  first show up during a Store submission.
-- **Store submission runs on release tags** through `.github/workflows/store-publish.yml`, a caller of winui-app-kit's reusable Store workflow,
-  using CLI v0.4.3 and the configured Entra secrets. Both unsigned architectures stay on one
-  runner and are uploaded to Partner Center as a draft with the notes attached; a second,
-  manual run on the tag submits it (see the packaging guide). The
-  workflow uses `Tier1012` for the US $0.99 base price and can change regional prices. See
-  [the packaging guide](packaging.md). The kit's packaging script with `-NoSign`
-  remains available for manual uploads.
+- **CI still builds the MSIX on every run** (`.github/workflows/build-msix.yml`, x64 and ARM64) even though it publishes nothing. That build is the only automated check that manifest stamping, `makepri`, `makeappx` and signing still work; without it, a break in packaging would first show up during a Store submission.
+- **Store submission runs on release tags** through `.github/workflows/store-publish.yml`, a caller of winui-app-kit's reusable Store workflow, using CLI v0.4.3 and the configured Entra secrets. Both unsigned architectures stay on one runner and are uploaded to Partner Center as a draft with the notes attached; a second, manual run on the tag submits it (see the packaging guide). The workflow uses `Tier1012` for the US $0.99 base price and can change regional prices. See [the packaging guide](packaging.md). The kit's packaging script with `-NoSign` remains available for manual uploads.
 
 ## Architecture & internals
 
-- **[ARCHITECTURE.md](../ARCHITECTURE.md)**: the two processes, the cfapi flow, the date layout,
-  thumbnails-without-hydration, and storage paths.
+- **[ARCHITECTURE.md](../ARCHITECTURE.md)**: the two processes, the cfapi flow, the date layout, thumbnails-without-hydration, and storage paths.
 - Topic deep-dives:
 
   | Topic | Doc |
@@ -78,22 +54,13 @@ npm run package:desktop     # Store build (unsigned; the Store re-signs)
   | Read-only drive and Upload folder | [`docs/read-only.md`](read-only.md) |
   | MSIX packaging and Store workflows | [`docs/packaging.md`](packaging.md) |
 
-- Coding conventions for agents and contributors are in [`.agents/guides/`](../.agents/guides/)
-  (settings, UI, P/Invoke).
+- Coding conventions for agents and contributors are in [`.agents/guides/`](../.agents/guides/) (settings, UI, P/Invoke).
 
 ## Versioning
 
-- `<Version>` in `Directory.Build.props` is the single source of truth. The assembly version, the
-  MSIX manifest (`VERSION_PLACEHOLDER`, stamped by winui-app-kit's packaging script) and the release tag all derive
-  from it. MSIX needs four parts, so the script appends `.0`; the Store requires that fourth part
-  to be `0`. Local dev builds raise it only in the staged copy.
-- `DriveManager.CurrentLayoutVersion` is separate from `<Version>`. Bump it only when the on-disk
-  folder or file naming changes; it forces a one-time clean rebuild of the placeholder tree, with
-  old index metadata carried forward so the library is not re-enriched over the network.
-- **In-app update check:** for packaged copies, the About page's **Check for Updates** opens the
-  Microsoft Store's updates page, and the Store handles the rest. For unpackaged development
-  builds, the kit's `UpdateService` checks GitHub Releases when clicked and offers **View
-  Release** for a newer tag. The app makes no automatic update check.
+- `<Version>` in `Directory.Build.props` is the single source of truth. The assembly version, the MSIX manifest (`VERSION_PLACEHOLDER`, stamped by winui-app-kit's packaging script) and the release tag all derive from it. MSIX needs four parts, so the script appends `.0`; the Store requires that fourth part to be `0`. Local dev builds raise it only in the staged copy.
+- `DriveManager.CurrentLayoutVersion` is separate from `<Version>`. Bump it only when the on-disk folder or file naming changes; it forces a one-time clean rebuild of the placeholder tree, with old index metadata carried forward so the library is not re-enriched over the network.
+- **In-app update check:** for packaged copies, the About page's **Check for Updates** opens the Microsoft Store's updates page, and the Store handles the rest. For unpackaged development builds, the kit's `UpdateService` checks GitHub Releases when clicked and offers **View Release** for a newer tag. The app makes no automatic update check.
 - Releases follow the `release` skill in `.agents/skills/release/`.
 
 ## Tech stack
@@ -101,9 +68,7 @@ npm run package:desktop     # Store build (unsigned; the Store re-signs)
 - .NET 10, target `net10.0-windows10.0.22000.0`, platforms `x64` and `ARM64`
 - WinUI 3 / Windows App SDK 2.7 (the manifest depends on the `Microsoft.WindowsAppRuntime.2` framework, MinVersion 2.7.0.0)
 - CommunityToolkit.Mvvm (`[ObservableProperty]`), Microsoft.Data.Sqlite index, NLog
-- [winui-app-kit](https://github.com/Dynamic-Solutions-Canada/winui-app-kit) for the tray, flyout,
-  settings store, protected store, startup, theme, window chrome, update check, logging and the
-  shared build configuration; package versions come from `Directory.Packages.props` and the kit
+- [winui-app-kit](https://github.com/Dynamic-Solutions-Canada/winui-app-kit) for the tray, flyout, settings store, protected store, startup, theme, window chrome, update check, logging and the shared build configuration; package versions come from `Directory.Packages.props` and the kit
 - Cloud Files API via P/Invoke (`cldapi.dll`)
 
 The SDK target remains Windows build 22000; it does not set the runtime minimum. Both executables set `SupportedOSPlatformVersion` to `10.0.19045.0`, the WinUI project sets the same `TargetPlatformMinVersion`, and the MSIX manifest uses that build with a revision, `10.0.19045.5011` (see below). Keep these aligned when changing OS requirements. This enables Windows 10 22H2 installation without changing the packaging script's target-framework paths. Mica falls back to a solid colour on Windows 10; the flyout's optional rounded-corner request is ignored when unsupported.
@@ -189,18 +154,10 @@ Windows 10 22H2 reached [end of standard support](https://learn.microsoft.com/en
 
 ## Build and install
 
-Source is authoritative in WSL. Use `npm run package:desktop:dev`, `npm run verify:desktop`,
-`npm run install:desktop` and `npm run package:desktop` from the repository root; the
-[shared Windows build tools](https://github.com/Dynamic-Solutions-Canada/windows-build-tools) document what each does, how the disposable Windows TEMP copy
-works, and the local build VM. Never build a D: checkout or point Windows tools at the WSL source,
-and never uninstall to get past an update error.
+Source is authoritative in WSL. Use `npm run package:desktop:dev`, `npm run verify:desktop`, `npm run install:desktop` and `npm run package:desktop` from the repository root; the [shared Windows build tools](https://github.com/Dynamic-Solutions-Canada/windows-build-tools) document what each does, how the disposable Windows TEMP copy works, and the local build VM. Never build a D: checkout or point Windows tools at the WSL source, and never uninstall to get past an update error.
 
 Specific to this app:
 
-- `verify:desktop` compiles only `ImmichDrive/`. Changes to the thumbnail provider, or to a file
-  linked into it, need `package:desktop`, which compiles both projects.
-- Dev installs use the separate `ImmichDrive` package family, so they sit beside a Store install.
-  `npm run install:desktop -- --store-identity` replaces the Store copy in place for testing an
-  update over it; it builds a signed `.msixbundle`, because Windows rejects a plain MSIX over an
-  installed bundle (`0x80073CF3`). Store updates resume once a higher version is published.
+- `verify:desktop` compiles only `ImmichDrive/`. Changes to the thumbnail provider, or to a file linked into it, need `package:desktop`, which compiles both projects.
+- Dev installs use the separate `ImmichDrive` package family, so they sit beside a Store install. `npm run install:desktop -- --store-identity` replaces the Store copy in place for testing an update over it; it builds a signed `.msixbundle`, because Windows rejects a plain MSIX over an installed bundle (`0x80073CF3`). Store updates resume once a higher version is published.
 - A worktree created without submodules needs `git submodule update --init` before a Windows build.
