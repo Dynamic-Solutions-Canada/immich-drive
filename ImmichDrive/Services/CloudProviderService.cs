@@ -39,7 +39,7 @@ public sealed class CloudProviderService : IDisposable
 
     /// <summary>
     /// Raised (on a thread-pool thread) when a hydration transfer fails, carrying the exception that
-    /// caused it. <see cref="DriveManager"/> uses it to notice the server has gone away — a failed
+    /// caused it. <see cref="DriveManager"/> uses it to notice the server has gone away: a failed
     /// open is usually the first thing the user experiences when Immich stops answering.
     /// </summary>
     public event Action<Exception?>? TransferFailed;
@@ -125,7 +125,7 @@ public sealed class CloudProviderService : IDisposable
 
     private void OnCancelFetchData(IntPtr callbackInfoPtr, IntPtr callbackParamsPtr)
     {
-        // Cooperative cancellation hook — a production build would signal the matching
+        // Cooperative cancellation hook: a production build would signal the matching
         // in-flight transfer (keyed by TransferKey) to stop. Left as a no-op stub.
     }
 

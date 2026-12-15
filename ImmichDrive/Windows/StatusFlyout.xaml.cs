@@ -96,7 +96,7 @@ public sealed partial class StatusFlyout : Window
 
         // While offline, say how stale the view is rather than leaving the user guessing. The retries
         // are silent by design, so this line is the only place they're mentioned. (Error needs no
-        // second line — its StatusText is already the detail.)
+        // second line: its StatusText is already the detail.)
         string? detail = dm.Status switch
         {
             DriveStatus.Offline when checking => null,

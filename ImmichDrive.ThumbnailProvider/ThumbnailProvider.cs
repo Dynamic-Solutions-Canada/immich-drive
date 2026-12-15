@@ -8,8 +8,8 @@ namespace ImmichDrive.ThumbnailProvider;
 
 /// <summary>
 /// In-process COM thumbnail handler for ImmichDrive placeholder files. Resolves the file path
-/// → Immich asset id via the shared SQLite index and fetches Immich's small thumbnail over HTTP
-/// — without ever opening (hydrating) the file. Runs inside the shell, so it stays lean and
+/// → Immich asset id via the shared SQLite index and fetches Immich's small thumbnail over HTTP,
+/// without ever opening (hydrating) the file. Runs inside the shell, so it stays lean and
 /// fails fast/quiet. See <c>docs/thumbnails.md</c>.
 /// </summary>
 [ComVisible(true)]

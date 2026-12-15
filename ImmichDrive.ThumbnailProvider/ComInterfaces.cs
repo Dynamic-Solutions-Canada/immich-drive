@@ -5,7 +5,7 @@ namespace ImmichDrive.ThumbnailProvider;
 /// <summary>Shell COM interop for the thumbnail handler. See <c>docs/thumbnails.md</c>.</summary>
 internal static class ComGuids
 {
-    /// <summary>Our thumbnail provider CLSID — must match the MSIX manifest registration.</summary>
+    /// <summary>Our thumbnail provider CLSID; must match the MSIX manifest registration.</summary>
     public const string ThumbnailProviderClsid = "C0A6F3D2-7E41-4B8A-9C5E-2F1A6D3B8E70";
 }
 
@@ -50,7 +50,7 @@ public interface IClassFactory
  InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 public interface IShellItem
 {
-    // Order matters — every method must be declared to keep the vtable offsets correct.
+    // Order matters: every method must be declared to keep the vtable offsets correct.
     [PreserveSig] int BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv);
     [PreserveSig] int GetParent(out IntPtr ppsi);
     [PreserveSig] int GetDisplayName(SIGDN sigdnName, out IntPtr ppszName);

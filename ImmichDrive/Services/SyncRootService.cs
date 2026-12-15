@@ -7,7 +7,7 @@ namespace ImmichDrive.Services;
 
 /// <summary>
 /// Registers/unregisters the Cloud Files sync root via WinRT
-/// <see cref="StorageProviderSyncRootManager"/> — the folder that shows up in Explorer's
+/// <see cref="StorageProviderSyncRootManager"/>, the folder that shows up in Explorer's
 /// navigation pane (like OneDrive). Placeholder creation + hydration callbacks are handled
 /// separately by <see cref="CloudProviderService"/>. See <c>docs/cloud-files.md</c>.
 /// </summary>
@@ -20,9 +20,9 @@ public static class SyncRootService
 
     /// <summary>
     /// Sync-root id. The shell requires the form <c>&lt;providerId&gt;!&lt;securityId&gt;</c> where
-    /// the suffix is the current user's SID — registering without a valid SID suffix fails with
+    /// the suffix is the current user's SID: registering without a valid SID suffix fails with
     /// 0x80070490 (ERROR_NOT_FOUND). The server hash keeps multiple servers distinct.
-    /// MUST be <b>stable across processes</b> — <c>string.GetHashCode()</c> is randomized per run
+    /// MUST be <b>stable across processes</b>: <c>string.GetHashCode()</c> is randomized per run
     /// in .NET, which would mint a new id every launch and orphan the previous sync root, so we
     /// use a deterministic FNV-1a hash instead.
     /// </summary>
@@ -46,7 +46,7 @@ public static class SyncRootService
     /// <b>retired old location</b> when this call <i>relocates</i> an existing registration (the user
     /// changed the drive folder), so the caller can clean up the abandoned tree; otherwise returns
     /// <c>null</c>. The sync-root id is server-derived (path-independent), so a relocation reuses the
-    /// same id — without this check the old folder would silently strand as an un-deletable,
+    /// same id; without this check the old folder would silently strand as an un-deletable,
     /// read-only placeholder tree.
     /// </summary>
     public static async Task<string?> RegisterAsync(string syncRootPath, string serverUrl, string iconResource, bool forceRefresh = false)
@@ -60,7 +60,7 @@ public static class SyncRootService
         // Re-registering means unregistering first, which tears down placeholders. This is the key to
         // not wiping the drive on every launch. Two exceptions force a re-register: forceRefresh (a new
         // app version, so the versioned IconResource path is refreshed and the self-healing populate
-        // recreates any torn-down placeholders), and a relocation (the path changed — fall through so we
+        // recreates any torn-down placeholders), and a relocation (the path changed; fall through so we
         // register at the new folder and hand the old one back to the caller to retire).
         if (!forceRefresh && !relocating && registeredPath != null) { Logger.Info("Sync root already registered; leaving intact"); return null; }
 
@@ -95,7 +95,7 @@ public static class SyncRootService
             ProtectionMode = StorageProviderProtectionMode.Unknown,
         };
 
-        // Registration can fail transiently right after launch (0x80070490) — the shell's
+        // Registration can fail transiently right after launch (0x80070490): the shell's
         // provider catalog isn't ready yet, or an orphaned sync root from a previous package
         // version still lingers. Clean up our own stale roots and retry a few times so the user
         // never has to click Connect manually.

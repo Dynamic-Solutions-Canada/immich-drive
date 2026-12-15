@@ -13,7 +13,7 @@ public enum ImmichReachability
     Ok,
     /// <summary>The server answered but rejected the key (revoked, mistyped, or missing user.read).</summary>
     Unauthorized,
-    /// <summary>No usable answer — server down, wrong URL, DNS/TLS failure, or a timeout.</summary>
+    /// <summary>No usable answer: server down, wrong URL, DNS/TLS failure, or a timeout.</summary>
     Unreachable,
 }
 
@@ -98,7 +98,7 @@ public sealed class ImmichClient : IDisposable
 
     /// <summary>
     /// Pings <c>/users/me</c> and reports whether the server answered and accepted the key.
-    /// Never throws (except on caller cancellation) — the two failure modes are deliberately
+    /// Never throws (except on caller cancellation); the two failure modes are deliberately
     /// distinguished so the UI can say "server is down" (retry later) rather than
     /// "check your API key" (the user has to act). See <see cref="ImmichReachability"/>.
     /// </summary>
@@ -135,7 +135,7 @@ public sealed class ImmichClient : IDisposable
 
     private static string BucketQuery(string? userId, bool? isFavorite, string? albumId = null)
     {
-        // An album timeline is scoped by albumId alone — the isArchived/isTrashed filters would drop
+        // An album timeline is scoped by albumId alone: the isArchived/isTrashed filters would drop
         // assets the album legitimately contains, so its count wouldn't match the album's assetCount.
         if (!string.IsNullOrEmpty(albumId))
         {
@@ -184,7 +184,7 @@ public sealed class ImmichClient : IDisposable
     /// <summary>
     /// Assets in a month bucket, normalized from either the columnar (struct-of-arrays) or
     /// the legacy array response shape. <paramref name="rawTimeBucket"/> MUST be the exact key
-    /// returned by <see cref="GetBucketsAsync"/> — reformatting it (e.g. shifting to UTC) makes
+    /// returned by <see cref="GetBucketsAsync"/>: reformatting it (e.g. shifting to UTC) makes
     /// the server return an empty bucket.
     /// </summary>
     public async Task<List<ImmichAsset>> GetBucketAssetsAsync(string rawTimeBucket, string? userId = null, bool? isFavorite = null, string? albumId = null, CancellationToken ct = default)
@@ -350,8 +350,8 @@ public sealed class ImmichClient : IDisposable
     /// <summary>
     /// Assets of an album, newest first. Immich v3 dropped the embedded <c>assets</c> array from
     /// <c>GET /albums/{id}</c> (even with <c>withoutAssets=false</c>), so the source is now the
-    /// album-scoped timeline (<c>/timeline/bucket?albumId=</c>). That payload is columnar — it carries
-    /// no size and usually no name — so the caller resolves those from the index (the album asset's
+    /// album-scoped timeline (<c>/timeline/bucket?albumId=</c>). That payload is columnar: it carries
+    /// no size and usually no name, so the caller resolves those from the index (the album asset's
     /// timeline copy) or enriches over the network.
     /// </summary>
     public async Task<List<ImmichAsset>> GetAlbumAssetsAsync(string albumId, CancellationToken ct = default)

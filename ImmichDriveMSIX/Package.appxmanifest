@@ -80,7 +80,7 @@
         </uap5:Extension>
 
         <!-- Associate the thumbnail provider with our CLOUD placeholder files only (scoped to the
-             sync root — does NOT override the system thumbnailer for other files). The schema's
+             sync root; does NOT override the system thumbnailer for other files). The schema's
              xs:all makes the sibling handlers required, but their Clsid is optional, so the ones
              we don't implement are present-but-empty (the shell treats them as absent). Only
              ThumbnailProviderHandler carries a real CLSID. -->

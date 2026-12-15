@@ -13,7 +13,7 @@ namespace ImmichDrive.Services;
 /// inverted sort key; a desktop.ini gives the friendly "YYYY - Month" display name), plus a
 /// flat <c>Recent</c> folder pinned to the top. Populate is <b>self-healing and incremental</b>:
 /// already-indexed assets are skipped (only re-created if their placeholder went missing, using
-/// the stored size — no network), so restarts are fast and a torn-down folder repairs itself.
+/// the stored size, no network), so restarts are fast and a torn-down folder repairs itself.
 /// See <c>docs/cloud-files.md</c>.
 /// </summary>
 public sealed class PlaceholderPopulator
@@ -40,7 +40,7 @@ public sealed class PlaceholderPopulator
     /// <summary>
     /// Optional <c>asset_id → (size, isVideo, name)</c> carried over from the previous index before a
     /// layout rebuild. When present, a "new" asset whose metadata is cached is created from the cache
-    /// instead of re-enriching it over the network — so a folder-naming migration doesn't re-fetch the
+    /// instead of re-enriching it over the network, so a folder-naming migration doesn't re-fetch the
     /// whole library. Null on a normal first sync.
     /// </summary>
     private readonly IReadOnlyDictionary<string, (long Size, bool IsVideo, string Name)>? _metaCache;
@@ -192,8 +192,8 @@ public sealed class PlaceholderPopulator
             var indexRows = new List<(string, string, bool, long)>();
 
             // The album timeline is columnar (no name/size), so partition into already-here (self-heal)
-            // and new; new assets get their name/size/type resolved from the index — their timeline copy
-            // — or, failing that, enriched over the network before the placeholder is created.
+            // and new; new assets get their name/size/type resolved from the index (their timeline copy)
+            // or, failing that, enriched over the network before the placeholder is created.
             var newAssets = new List<ImmichAsset>();
             foreach (var asset in assets)
             {
@@ -202,7 +202,7 @@ public sealed class PlaceholderPopulator
                     .Where(r => r.RelPath.StartsWith(relPrefix, StringComparison.OrdinalIgnoreCase)).ToList();
                 if (inAlbum.Count > 0)
                 {
-                    // Already in this album — reserve names, recreate any missing placeholder.
+                    // Already in this album: reserve names, recreate any missing placeholder.
                     foreach (var (rel, size, isVideo) in inAlbum)
                     {
                         used.Add(Path.GetFileName(rel));
@@ -272,7 +272,7 @@ public sealed class PlaceholderPopulator
     }
 
     /// <summary>Removes immediate subfolders of <paramref name="rootFolderName"/> (and their index rows)
-    /// that aren't in <paramref name="currentFolders"/> — i.e. albums/partners deleted or renamed in Immich.</summary>
+    /// that aren't in <paramref name="currentFolders"/>, i.e. albums/partners deleted or renamed in Immich.</summary>
     private void PruneOrphanFolders(string rootFolderName, HashSet<string> currentFolders)
     {
         string rootAbs = Path.Combine(_syncRootPath, rootFolderName);
@@ -323,7 +323,7 @@ public sealed class PlaceholderPopulator
     /// Fills an album asset's name/size/type from an existing index row (the same asset's timeline
     /// copy), so the columnar album payload needn't be re-fetched over the network. Prefers a
     /// non-reserved (timeline) row for the cleanest name and a row with a known size. Returns false
-    /// when the asset isn't indexed yet (e.g. archived assets absent from the main timeline) — the
+    /// when the asset isn't indexed yet (e.g. archived assets absent from the main timeline); the
     /// caller then enriches it.
     /// </summary>
     private bool TryResolveFromIndex(ImmichAsset asset)
@@ -491,7 +491,7 @@ public sealed class PlaceholderPopulator
     }
 
     /// <summary>
-    /// Lightweight refresh of just the newest month bucket — picks up freshly-added photos quickly
+    /// Lightweight refresh of just the newest month bucket: picks up freshly-added photos quickly
     /// without re-walking the whole timeline. Incremental (skips already-indexed assets).
     /// </summary>
     public async Task PopulateNewestAsync(CancellationToken ct = default)
@@ -518,7 +518,7 @@ public sealed class PlaceholderPopulator
         try { assets = await _client.GetBucketAssetsAsync(bucket.Raw, userId, ct: ct); }
         catch (Exception ex) { Logger.Warn(ex, "Bucket {0} failed", bucket.Raw); return false; }
 
-        // Name the folder from the bucket's OWN month — NOT a local-time conversion. The bucket key
+        // Name the folder from the bucket's OWN month, NOT a local-time conversion. The bucket key
         // ("2026-06-01") already identifies the month; parsing it as UTC and calling ToLocalTime()
         // shifted it back a day for users west of UTC (e.g. -04:00 → 2026-05-31), so June's assets
         // landed in a "May" folder and the current month had no folder at all.
@@ -559,7 +559,7 @@ public sealed class PlaceholderPopulator
         }
 
         // Resolve metadata from the carried-over cache first (a layout migration already knows every
-        // asset's size + name), then enrich only what's left — the timeline payload has neither.
+        // asset's size + name), then enrich only what's left: the timeline payload has neither.
         var toEnrich = newAssets;
         if (_metaCache != null)
         {
@@ -623,7 +623,7 @@ public sealed class PlaceholderPopulator
     }
 
     /// <summary>Readable month folder name, e.g. "2026-06 June" (the yyyy-MM prefix keeps it sortable).
-    /// Takes the bucket's own date (its year+month identify the month) — do NOT pass a local-time
+    /// Takes the bucket's own date (its year+month identify the month); do NOT pass a local-time
     /// conversion, which can roll the month boundary backwards for negative UTC offsets.</summary>
     private static string MonthFolderName(DateTimeOffset bucketMonth) =>
         bucketMonth.ToString("yyyy-MM MMMM", CultureInfo.InvariantCulture);

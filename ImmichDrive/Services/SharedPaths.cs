@@ -7,11 +7,11 @@ namespace ImmichDrive.Services;
 /// thumbnail shell extension. When the app is packaged (MSIX) <b>both</b> <c>%AppData%</c> and
 /// <c>%LocalAppData%</c> are redirected per-package into <c>…\Packages\&lt;family&gt;\LocalCache\…</c>,
 /// so each package keeps its own data dir. The app drops a breadcrumb at a <b>fixed, never-redirected</b>
-/// machine location — <c>C:\ProgramData\ImmichDrive\location.txt</c> — pointing at its real (redirected)
+/// machine location (<c>C:\ProgramData\ImmichDrive\location.txt</c>) pointing at its real (redirected)
 /// data dir; the thumbnail process reads it from there regardless of whether the shell launched it with
 /// package identity. (An earlier version used <c>%LocalAppData%</c>, which is itself redirected, so the
 /// breadcrumb was invisible across identities and thumbnails silently failed.)
-/// WinUI-free and trim-safe — linked into the thumbnail extension.
+/// WinUI-free and trim-safe; linked into the thumbnail extension.
 /// </summary>
 public static class SharedPaths
 {

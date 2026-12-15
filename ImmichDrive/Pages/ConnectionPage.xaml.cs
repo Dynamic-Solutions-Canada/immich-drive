@@ -162,7 +162,7 @@ public sealed partial class ConnectionPage : Page
         s.ServerUrl = ServerBox.Text.Trim();
         bool keySaved = ApiKeyStore.TrySet(ApiKeyBox.Password);
         s.ClientCertificateThumbprint = SelectedCertificateThumbprint;
-        // Note: the drive folder is NOT written from here — it's read-only in the UI and only ever
+        // Note: the drive folder is NOT written from here; it's read-only in the UI and only ever
         // changed via ChangeFolder_Click (which also moves the drive when it's live).
         SettingsManager.SaveSettings();
         return keySaved;
