@@ -2,7 +2,7 @@ namespace ImmichDrive.Models;
 
 /// <summary>
 /// A single Immich asset, normalized from either the columnar (struct-of-arrays) or the
-/// legacy array timeline-bucket response. Plain POCO — kept WinUI-free so it can be linked
+/// legacy array timeline-bucket response. Plain POCO, kept WinUI-free so it can be linked
 /// into the thumbnail shell extension.
 /// </summary>
 public sealed class ImmichAsset
@@ -25,7 +25,7 @@ public sealed class ImmichAsset
     public bool IsVideo => string.Equals(Type, "VIDEO", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The clean display file name — the original Immich file name (sanitized), or an id-based
+    /// The clean display file name: the original Immich file name (sanitized), or an id-based
     /// fallback. Files carry their real capture timestamp (set on the placeholder), so sorting a
     /// folder by Date shows newest-first; the name itself stays clean for attaching. Collisions
     /// within a folder are disambiguated by the populator.

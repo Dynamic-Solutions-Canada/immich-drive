@@ -21,7 +21,7 @@
     <!-- System.Drawing for runtime tray-icon rendering -->
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
 
-    <!-- WinUI 3 (Windows App SDK) — Fluent Design, Mica, NavigationView -->
+    <!-- WinUI 3 (Windows App SDK): Fluent Design, Mica, NavigationView -->
     <PackageReference Include="Microsoft.WindowsAppSDK" />
 
     <!-- MVVM source generators (ObservableProperty, RelayCommand) -->
@@ -34,7 +34,7 @@
          covers SQLitePCLRaw.lib.e_sqlite3 <= 2.1.11 with NO patched release yet, so it
          cannot be cleared by upgrading (2.1.11 is the newest and still bundles pre-3.50.2
          SQLite). Not reachable here: SQLite is only a local, app-built index queried with
-         hardcoded parameterized statements over the user's own data — there is no
+         hardcoded parameterized statements over the user's own data; there is no
          untrusted-SQL path. Remove this once SQLitePCLRaw ships SQLite >= 3.50.2. -->
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-2m69-gcr7-jv3q" />
 

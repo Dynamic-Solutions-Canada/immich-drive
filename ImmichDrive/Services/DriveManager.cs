@@ -8,13 +8,13 @@ namespace ImmichDrive.Services;
 
 public enum DriveStatus
 {
-    /// <summary>Not running — never connected this session, or the user disconnected it.</summary>
+    /// <summary>Not running: never connected this session, or the user disconnected it.</summary>
     Disconnected,
     /// <summary>Bringing the drive up.</summary>
     Connecting,
     /// <summary>Live: the sync root is mounted and the server answers.</summary>
     Online,
-    /// <summary>The server can't be reached right now. Deliberately passive — the tray icon goes
+    /// <summary>The server can't be reached right now. Deliberately passive: the tray icon goes
     /// muted and a watchdog retries quietly; nothing pops up and nothing plays a sound.</summary>
     Offline,
     /// <summary>Something the user has to fix (rejected API key, registration failure).</summary>
@@ -59,7 +59,7 @@ public sealed class DriveManager
     private LocalizedMessage? _populateIssue;
 
     // Offline watchdog: while the server is unreachable we stop polling the timeline and instead
-    // re-probe on a backing-off schedule until it answers again. Passive by design — no balloon,
+    // re-probe on a backing-off schedule until it answers again. Passive by design: no balloon,
     // no sound, no dialog; the tray icon and the flyout are the only signals.
     private static readonly int[] WatchdogSteps = [30, 60, 120, 300]; // seconds between probes
     private Timer? _watchdogTimer;
@@ -144,7 +144,7 @@ public sealed class DriveManager
             _ = Task.Run(CleanUpPendingRetirements);
 
             // Tear down any previous provider first. On a reconnect where the user changed the folder
-            // without disconnecting, its cfapi connection still holds the old root — releasing it here
+            // without disconnecting, its cfapi connection still holds the old root; releasing it here
             // lets us re-register and retire the old folder without racing a live connection.
             _provider?.Disconnect();
             _provider?.Dispose();
@@ -196,12 +196,12 @@ public sealed class DriveManager
             string syncRoot = s.EffectiveSyncRootPath;
             string icon = ResolveStableIcon();
             // Non-destructive: register only if not already registered. (We do NOT re-register on
-            // every version — unregister-then-register churn was failing with 0x80070005 and
+            // every version: unregister-then-register churn was failing with 0x80070005 and
             // de-placeholdering files. The stable icon path is picked up on the next fresh
             // registration; it no longer depends on the versioned package dir.)
             // Returns the old folder when the user relocated the drive, so we can retire it (the
             // sync-root id is server-derived, so a relocation would otherwise silently strand the old
-            // read-only placeholder tree — the user can't delete it, see the deny ACE in DriveSecurity).
+            // read-only placeholder tree; the user can't delete it, see the deny ACE in DriveSecurity).
             string? retiredPath = await SyncRootService.RegisterAsync(syncRoot, s.ServerUrl, icon);
             if (retiredPath != null)
             {
@@ -381,7 +381,7 @@ public sealed class DriveManager
         Logger.Info("Immich is reachable again");
         if (_provider == null)
         {
-            // We never got the drive up (the server was down at launch) — do the real connect now.
+            // We never got the drive up (the server was down at launch); do the real connect now.
             _ = ConnectAsync(announce: false);
             return;
         }
@@ -393,7 +393,7 @@ public sealed class DriveManager
 
     /// <summary>
     /// A request failed in a way that looks like the server/network is down rather than one bad asset.
-    /// Confirms with a probe before muting the tray — a single failed request shouldn't do that.
+    /// Confirms with a probe before muting the tray: a single failed request shouldn't do that.
     /// </summary>
     private void NoteServerUnreachable(Exception? ex)
     {
@@ -414,7 +414,7 @@ public sealed class DriveManager
     {
         if (Status != DriveStatus.Offline)
         {
-            Logger.Info("Immich unreachable — going offline, will keep retrying");
+            Logger.Info("Immich unreachable; going offline, will keep retrying");
             Set(DriveStatus.Offline, new LocalizedMessage("drive.unreachable"));
         }
         StartWatchdog();
@@ -710,13 +710,13 @@ public sealed class DriveManager
     /// Retires the previous drive folder after the user relocates the drive to <paramref name="newRoot"/>.
     /// Rescues any not-yet-uploaded files from the old <c>Upload\</c>, then <b>renames the old folder aside</b>
     /// (atomic, same-volume) so it disappears from Explorer immediately, and deletes the renamed tree in the
-    /// background — a large placeholder tree can take a minute-plus to delete, and the user shouldn't watch the
+    /// background: a large placeholder tree can take a minute-plus to delete, and the user shouldn't watch the
     /// old folder linger meanwhile. The renamed path is recorded so an interrupted delete (e.g. the app is quit
     /// mid-retire) is cleaned up on the next launch. Placeholders are local-only, so nothing leaves Immich.
     /// </summary>
     private static void RetireOldSyncRoot(string oldRoot, string newRoot)
     {
-        // Guard against pathological overlaps (new folder nested under old, or vice versa) — deleting
+        // Guard against pathological overlaps (new folder nested under old, or vice versa): deleting
         // the old tree would take the new one with it. Leave it for the user in that case.
         if (IsSameOrNested(oldRoot, newRoot))
         {
@@ -733,7 +733,7 @@ public sealed class DriveManager
                     return;
                 }
 
-                // Lift the read-only deny at the root — it's inherited, so this clears it across the whole
+                // Lift the read-only deny at the root; it's inherited, so this clears it across the whole
                 // tree (no need for a slow recursive icacls grant). Then salvage pending uploads before the
                 // folder moves out from under their paths.
                 DriveSecurity.RemoveReadOnly(oldRoot);
@@ -932,7 +932,7 @@ public sealed class DriveManager
             {
                 try
                 {
-                    // Our folders are ReadOnly and hold Hidden/System desktop.ini files — clear
+                    // Our folders are ReadOnly and hold Hidden/System desktop.ini files, so clear
                     // attributes before deleting.
                     foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
                     {

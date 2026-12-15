@@ -6,7 +6,7 @@ namespace ImmichDrive.Services;
 
 /// <summary>
 /// Watches the writable <c>Upload</c> folder. Any file dropped there is uploaded to Immich and then
-/// deleted locally — it reappears in its date/album folders on the next sync (its "final
+/// deleted locally; it reappears in its date/album folders on the next sync (its "final
 /// destination"). The folder is the one place the user can add to the otherwise read-only drive.
 /// </summary>
 public sealed class UploadService : IDisposable

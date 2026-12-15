@@ -75,7 +75,7 @@ public sealed class AssetIndex
         tx.Commit();
     }
 
-    /// <summary>All indexed placeholder rows for an asset (0, 1, or 2 — month + Recent).</summary>
+    /// <summary>All indexed placeholder rows for an asset (0, 1, or 2: month + Recent).</summary>
     public List<(string RelPath, long Size, bool IsVideo)> RowsForAsset(string assetId)
     {
         var list = new List<(string, long, bool)>();
@@ -218,7 +218,7 @@ public sealed class AssetIndex
         return (long)(cmd.ExecuteScalar() ?? 0L);
     }
 
-    /// <summary>Deletes the database file (and WAL/SHM) — used for a clean layout migration.</summary>
+    /// <summary>Deletes the database file (and WAL/SHM); used for a clean layout migration.</summary>
     public static void DeleteDatabaseFile(string? dbPath = null)
     {
         string path = dbPath ?? SharedPaths.IndexDbPath;

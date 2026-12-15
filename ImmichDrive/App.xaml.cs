@@ -33,7 +33,7 @@ public partial class App : Application
     public static string OfflineIconPath => Path.Combine(AppContext.BaseDirectory, "Resources", "ImmichDrive-Offline.ico");
 
     /// <summary>Path to a high-res PNG of the app icon. XAML <c>Image</c> elements decode this and
-    /// scale it down crisply for whatever DPI they render at — a <c>BitmapImage</c> over the .ico
+    /// scale it down crisply for whatever DPI they render at: a <c>BitmapImage</c> over the .ico
     /// would grab the tiny 16px frame and upscale it (blurry).</summary>
     public static string IconImagePath => Path.Combine(AppContext.BaseDirectory, "Resources", "ImmichDrive.png");
 
