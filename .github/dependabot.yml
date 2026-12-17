@@ -14,6 +14,12 @@ updates:
     groups:
       nuget:
         patterns: ["*"]
+      # The groups above cover only the weekly updates, so security updates need their own (HYG-8).
+      # Majors stay out of it, and get a pull request each.
+      nuget-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     ignore:
       # The app's Package.appxmanifest depends on the Microsoft.WindowsAppRuntime.2 framework;
       # 2.x minors update that framework in place, 3.0 needs the manifest dependency changed.
@@ -27,3 +33,7 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
