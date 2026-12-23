@@ -2,7 +2,7 @@
 
 `listings.json` is the source of every field a user can read on the ImmichDrive Store listing (LIST-1): title, short and full description, features, keywords and screenshot captions, in the shared `schemaVersion: 1` / `locales` shape. Partner Center is an output; change the wording here first. Field names are semantic, not Partner Center import IDs. Release notes are not in this file: they come from `release-notes/<version>.md` (REL-6).
 
-The file holds all nine identities (LIST-3, LIST-7, LOC-11): full records for `en-US` and the six other wording catalogs, and `en-CA` and `fr-CA` as `{"copyFrom": ...}` of `en-US` and `fr-FR`. The six translations were drafted on 2026-11-17 from the `en-US` text, using the interface catalogs' terms (see [docs/localization.md](../../docs/localization.md)); they are AI-drafted and not yet reviewed by a native speaker (LOC-12). The first two screenshot captions were rewritten on 2026-11-18 and translated the same way, also unreviewed. The hero's `heroHeadline` and `heroSubline` (2026-11-23) translate the maintainer's approved English the same way. The copy review of 2026-11-24 rewrote the short and full descriptions, the read-only and tray features and screenshot captions 2 and 5, and translated them the same way, also unreviewed; the hero and its caption were left as approved. `check:listing` holds the full records to the app's wording catalogs.
+The file holds all nine identities (LIST-3, LIST-7, LOC-11): full records for `en-US` and the six other wording catalogs, and `en-CA` and `fr-CA` as `{"copyFrom": ...}` of `en-US` and `fr-FR`. The six translations were drafted on 2026-11-17 from the `en-US` text, using the interface catalogs' terms (see [docs/localization.md](../../docs/localization.md)); they are AI-drafted and not yet reviewed by a native speaker (LOC-12). The first two screenshot captions were rewritten on 2026-11-18 and translated the same way, also unreviewed. The hero's `heroHeadline` and `heroSubline` (2026-11-23) translate the maintainer's approved English the same way. The copy review of 2026-11-24 rewrote the short and full descriptions, the read-only and tray features and screenshot captions 2 and 5, and translated them the same way, also unreviewed; the hero and its caption were left as approved. The `Upload Albums` sentence and feature, and the read-only feature's wording (2026-12-21), were translated the same way, also unreviewed. `check:listing` holds the full records to the app's wording catalogs.
 
 `npm run check:listing` (winui-app-kit's shared listing check, configured by the `listing` block in `windows-build.json`) validates the file and the current version's release notes, and `npm run validate` runs it.
 
@@ -22,8 +22,8 @@ A listing-only Store submission made on 2026-11-16 (submission 11529215057024224
 | --- | --- | --- |
 | `title` | Must be the reserved product name | "ImmichDrive" |
 | `shortDescription` | 270 characters | 157 (de-DE 208) |
-| `fullDescription` | 4,000 characters | 1,474 (fr-FR 1,843) |
-| `features` | Up to 20, each up to 200 characters | 12, longest 77 |
+| `fullDescription` | 4,000 characters | 1,574 (fr-FR 1,955) |
+| `features` | Up to 20, each up to 200 characters | 13, longest 82 |
 | `keywords` | Up to 7, each up to 40 characters, 21 words combined | 7, longest 21 characters, 21 words (at the limit) |
 | `screenshotCaptions` | One per screenshot, each up to 200 characters | 6, longest 88 |
 | Release notes ("What's new") | 1,500 characters | From `release-notes/` |
@@ -34,7 +34,8 @@ A listing-only Store submission made on 2026-11-16 (submission 11529215057024224
 - **Tagline:** the first sentence of `shortDescription` is the README header tagline (LIST-12). Change both together.
 - **Requirements:** Windows 10 22H2 with updates from October 2024 or later (build 19045.5011, the manifest's `MinVersion`) or Windows 11 (D-018, PLAT-6). Earlier Windows 10 builds lack the CET support .NET 10 needs; see docs/development.md, "Compatibility verification". An Immich server and an API key are needed and not included.
 - **Language:** the interface is in nine languages and follows the Windows display language unless the user picks one in Settings; the drive's folder names stay English, and every locale's listing says so by naming the folders as they appear.
-- **Read-only mirror:** only `Upload` is writable; the rest of the drive cannot change or delete server content.
+- **Read-only mirror:** only `Upload` and `Upload Albums` are writable; the rest of the drive cannot change or delete server content.
+- **Album uploads:** a folder dropped into `Upload Albums` goes into the user's own album with that name, created when missing; nested folder names are joined ("Trips - Paris"). It needs two more API key permissions than the other features.
 - **On demand:** files download only when opened; thumbnails never download the original.
 - **Privacy:** the library stays on the user's server; the API key is stored encrypted for the Windows account and never written to the settings file or logs; no telemetry or crash reporting. An optional client certificate stays in the Windows certificate store, with only its thumbprint in the settings file, and is presented only to the configured server. Network requests go to the configured Immich server, the public "Our other apps" catalog, and, in development builds only, GitHub's release check.
 - **Independence:** an independent third-party client, not affiliated with or endorsed by the Immich project.

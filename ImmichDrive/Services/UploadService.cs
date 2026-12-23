@@ -5,17 +5,18 @@ using System.Threading;
 namespace ImmichDrive.Services;
 
 /// <summary>
-/// Watches the writable <c>Upload</c> folder. Any file dropped there is uploaded to Immich and then
-/// deleted locally; it reappears in its date/album folders on the next sync (its "final
-/// destination"). The folder is the one place the user can add to the otherwise read-only drive.
+/// Watches one of the writable upload folders (<see cref="UploadFolders"/>). Any file dropped there is
+/// uploaded to Immich, added to the album its folder names when the folder files into albums, and
+/// then deleted locally; it reappears in its date/album folders on the next sync (its "final
+/// destination"). These folders are the only places the user can add to the otherwise read-only drive.
 /// </summary>
 public sealed class UploadService : IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    public const string UploadFolderName = "Upload";
 
     private readonly ImmichClient _client;
     private readonly string _uploadDir;
+    private readonly AlbumFiler? _albums;
     private readonly ConcurrentDictionary<string, byte> _pending = new(StringComparer.OrdinalIgnoreCase);
     private FileSystemWatcher? _watcher;
     private Timer? _timer;
@@ -23,16 +24,31 @@ public sealed class UploadService : IDisposable
     private int _folderChangeVersion;
     private int _reportedFolderVersion = -1;
     private bool? _reportedInSync;
+    private long _lastChange;
 
-    public UploadService(ImmichClient client, string uploadDir)
+    /// <summary>Folders an upload has emptied. Only the pass holding <see cref="_busy"/> touches it.</summary>
+    private readonly HashSet<string> _emptied = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// How long the upload folder must be quiet before the folders an upload emptied are removed, so
+    /// one isn't deleted from under a copy that is still adding files to it.
+    /// </summary>
+    public TimeSpan EmptyFolderDelay { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <param name="client">The connected Immich client.</param>
+    /// <param name="uploadDir">The folder to watch, at any depth.</param>
+    /// <param name="albums">Files each upload in the album its folder names; null to ignore folders.</param>
+    public UploadService(ImmichClient client, string uploadDir, AlbumFiler? albums = null)
     {
         _client = client;
         _uploadDir = uploadDir;
+        _albums = albums;
     }
 
     public void Start()
     {
         Directory.CreateDirectory(_uploadDir);
+        RemoveLeftoverFolders();
 
         _watcher = new FileSystemWatcher(_uploadDir)
         {
@@ -40,17 +56,15 @@ public sealed class UploadService : IDisposable
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName |
                 NotifyFilters.Size | NotifyFilters.LastWrite,
         };
-        _watcher.Created += OnChanged;
+        _watcher.Created += OnArrived;
         _watcher.Changed += OnChanged;
         _watcher.Deleted += OnChanged;
-        _watcher.Renamed += (s, e) => Enqueue(e.FullPath);
+        _watcher.Renamed += OnArrived;
+        _watcher.Error += OnWatcherError;
         _watcher.EnableRaisingEvents = true;
 
         // Watch first so a drop during the initial scan cannot be missed.
-        foreach (var f in SafeEnumerate())
-        {
-            _pending[f] = 0;
-        }
+        EnqueueFilesIn(_uploadDir);
 
         RefreshFolderSyncState();
 
@@ -59,13 +73,56 @@ public sealed class UploadService : IDisposable
 
     private void OnChanged(object sender, FileSystemEventArgs e) => Enqueue(e.FullPath);
 
+    /// <summary>
+    /// A file or folder was created, moved in or renamed. Windows reports a folder moved in from the
+    /// same disk, or renamed, as one event and says nothing about the files inside it.
+    /// </summary>
+    private void OnArrived(object sender, FileSystemEventArgs e)
+    {
+        Enqueue(e.FullPath);
+        if (Directory.Exists(e.FullPath))
+        {
+            EnqueueFilesIn(e.FullPath);
+        }
+    }
+
+    /// <summary>A large drop can overflow the watcher, which then loses events; look at the folder instead.</summary>
+    private void OnWatcherError(object sender, ErrorEventArgs e)
+    {
+        Logger.Warn(e.GetException(), "Upload watcher missed changes; checking the whole folder");
+        NoteChange();
+        EnqueueFilesIn(_uploadDir);
+    }
+
     private void Enqueue(string path)
     {
-        Interlocked.Increment(ref _folderChangeVersion);
-        if (File.Exists(path))
+        NoteChange();
+        if (File.Exists(path) && UploadFolders.IsUpload(path))
         {
             _pending[path] = 0;
         }
+    }
+
+    private void EnqueueFilesIn(string folder)
+    {
+        try
+        {
+            foreach (string file in UploadFolders.PendingFiles(folder))
+            {
+                _pending[file] = 0;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.Warn(ex, "Could not list the files to upload in {0}", folder);
+        }
+    }
+
+    /// <summary>Records that the folder changed: its badge may be stale, and it isn't quiet yet.</summary>
+    private void NoteChange()
+    {
+        Interlocked.Increment(ref _folderChangeVersion);
+        Volatile.Write(ref _lastChange, Environment.TickCount64);
     }
 
     private async Task ProcessPendingAsync()
@@ -79,6 +136,7 @@ public sealed class UploadService : IDisposable
         {
             // Report pending before a potentially slow upload starts.
             RefreshFolderSyncState();
+            _albums?.StartBatch();
             foreach (var path in _pending.Keys.ToList())
             {
                 if (!File.Exists(path)) { _pending.TryRemove(path, out _); continue; }
@@ -89,18 +147,18 @@ public sealed class UploadService : IDisposable
 
                 _pending.TryRemove(path, out _);
 
-                bool ok = await _client.UploadAssetAsync(path);
-                if (ok)
+                if (await SendAsync(path))
                 {
                     try { File.Delete(path); } catch (Exception ex) { Logger.Warn(ex, "Delete after upload failed: {0}", path); }
+                    _emptied.Add(Path.GetDirectoryName(path)!);
                     Logger.Info("Uploaded {0}", Path.GetFileName(path));
                 }
                 else
                 {
-                    Logger.Warn("Upload failed (left in Upload for retry): {0}", Path.GetFileName(path));
+                    Logger.Warn("Upload failed (left in place for retry): {0}", Path.GetFileName(path));
                 }
             }
-            CleanEmptySubfolders();
+            RemoveEmptiedFolders();
         }
         catch (Exception ex) { Logger.Warn(ex, "Upload processing failed"); }
         finally
@@ -109,6 +167,28 @@ public sealed class UploadService : IDisposable
             RefreshFolderSyncState();
             Interlocked.Exchange(ref _busy, 0);
         }
+    }
+
+    /// <summary>
+    /// Uploads one file and, in the albums folder, adds it to the album its folder names. True only
+    /// when both are done, so the local file, whose folder is the only record of the album, stays
+    /// until then. Trying again is safe: Immich answers a file it already has with the same asset.
+    /// </summary>
+    private async Task<bool> SendAsync(string path)
+    {
+        string? albumName = _albums == null ? null : UploadFolders.AlbumNameFor(_uploadDir, path);
+        if (albumName != null && _albums!.Refused)
+        {
+            return false;   // the key can't file into albums, so don't send the whole file for nothing
+        }
+
+        string? assetId = await _client.UploadAssetAsync(path);
+        if (assetId == null)
+        {
+            return false;
+        }
+
+        return albumName == null || await _albums!.AddAsync(assetId, albumName);
     }
 
     /// <summary>
@@ -122,7 +202,7 @@ public sealed class UploadService : IDisposable
         bool inSync;
         try
         {
-            inSync = !Directory.EnumerateFiles(_uploadDir, "*", SearchOption.AllDirectories).Any();
+            inSync = !UploadFolders.PendingFiles(_uploadDir).Any();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -159,23 +239,84 @@ public sealed class UploadService : IDisposable
         catch { return false; }
     }
 
-    private IEnumerable<string> SafeEnumerate()
+    /// <summary>
+    /// Removes the folders the uploads emptied, once nothing has changed for
+    /// <see cref="EmptyFolderDelay"/>. A folder the user has just created is not one of them, so it
+    /// stays while they name it and find the files to put in it.
+    /// </summary>
+    private void RemoveEmptiedFolders()
     {
-        // Materialize inside the try: lazy enumeration can throw while traversing subfolders.
-        try { return Directory.GetFiles(_uploadDir, "*", SearchOption.AllDirectories); }
-        catch { return []; }
+        if (_emptied.Count == 0 ||
+            Environment.TickCount64 - Volatile.Read(ref _lastChange) < EmptyFolderDelay.TotalMilliseconds)
+        {
+            return;
+        }
+
+        foreach (string emptied in _emptied)
+        {
+            // Up through the parents too: "Trips" goes once "Trips\Paris" was the last thing in it.
+            string? folder = emptied;
+            while (folder != null && folder.Length > _uploadDir.Length && TryRemoveIfEmpty(folder))
+            {
+                folder = Path.GetDirectoryName(folder);
+            }
+        }
+
+        _emptied.Clear();
     }
 
-    private void CleanEmptySubfolders()
+    /// <summary>
+    /// Removes empty folders left from before this start (the app closed before it got to them, or the
+    /// user took the files back out), since Explorer shows the upload folder as pending while one is there.
+    /// </summary>
+    private void RemoveLeftoverFolders()
     {
         try
         {
-            foreach (var dir in Directory.EnumerateDirectories(_uploadDir, "*", SearchOption.AllDirectories).OrderByDescending(d => d.Length))
+            // Longest path first, so a folder that held only empty folders is empty by its turn.
+            foreach (string folder in Directory.GetDirectories(_uploadDir, "*", SearchOption.AllDirectories)
+                .OrderByDescending(path => path.Length))
             {
-                try { if (!Directory.EnumerateFileSystemEntries(dir).Any()) { Directory.Delete(dir); } } catch { }
+                TryRemoveIfEmpty(folder);
             }
         }
-        catch { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.Debug(ex, "Could not look for leftover folders in {0}", _uploadDir);
+        }
+    }
+
+    /// <summary>True when the folder is gone afterwards; false when it still holds something or can't be removed.</summary>
+    private static bool TryRemoveIfEmpty(string folder)
+    {
+        try
+        {
+            if (Directory.Exists(folder))
+            {
+                var entries = Directory.GetFileSystemEntries(folder);
+                if (!entries.All(entry => UploadFolders.IsSystemFile(entry) && File.Exists(entry)))
+                {
+                    return false;
+                }
+
+                foreach (string systemFile in entries)
+                {
+                    File.SetAttributes(systemFile, FileAttributes.Normal);
+                    File.Delete(systemFile);
+                }
+
+                // Explorer marks a folder that has a desktop.ini read-only, which blocks deleting it.
+                new DirectoryInfo(folder).Attributes &= ~FileAttributes.ReadOnly;
+                Directory.Delete(folder);
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.Debug(ex, "Could not remove the uploaded folder {0}", folder);
+            return false;
+        }
     }
 
     public void Dispose()

@@ -12,6 +12,7 @@
   "common.pins-progress": "Baixando {{done}} de {{total}} fotos fixadas…",
   "common.refresh": "Atualizar",
   "common.try-again": "Tentar novamente",
+  "connection.album-uploads": "Adicionar arquivos a álbuns pela pasta Upload Albums (também precisa de album.read e asset.upload)",
   "connection.albums": "Pastas de Albums",
   "connection.api-key": "Chave de API",
   "connection.api-key-placeholder": "Immich → Account Settings → API Keys",
@@ -116,5 +117,6 @@
   "status.syncing": "Sincronizando {{done}} de cerca de {{total}}…",
   "status.up-to-date": "Atualizado",
   "tray.exit": "Sair",
-  "tray.tooltip": "ImmichDrive: {{status}}"
+  "tray.tooltip": "ImmichDrive: {{status}}",
+  "upload.albums-read-me": "ADICIONAR FOTOS A UM ÁLBUM DO IMMICH\n\n1. Crie uma pasta aqui com o nome do álbum, por exemplo \"Viagem de verão\".\n2. Coloque fotos e vídeos nessa pasta.\n\nVocê também pode soltar aqui uma pasta que já tenha fotos.\n\nO ImmichDrive envia os arquivos, adiciona-os ao álbum com esse nome e depois os remove daqui junto com a pasta. Se você não tiver um álbum com esse nome, o ImmichDrive cria um. Após a próxima sincronização, as fotos também aparecem na pasta Albums.\n\n\nPASTAS DENTRO DE PASTAS\n\nOs nomes das pastas são unidos para formar o nome do álbum:\n\n    Viagens\\Paris      vai para o álbum \"Viagens - Paris\"\n    Viagens\\Londres    vai para o álbum \"Viagens - Londres\"\n    Viagens            vai para o álbum \"Viagens\"\n\n\nBOM SABER\n\n- Dê um nome à pasta antes de colocar fotos nela, porque o envio começa logo em seguida.\n- Para adicionar mais fotos depois, crie novamente uma pasta com o mesmo nome.\n- Somente os seus próprios álbuns são usados, não os que outras pessoas compartilham com você. O nome deve ser exatamente igual, inclusive nas letras maiúsculas.\n- Fotos colocadas diretamente nesta pasta, fora de qualquer outra, são enviadas sem álbum.\n\n\nSE OS ARQUIVOS CONTINUAREM AQUI\n\nSua chave de API do Immich precisa destas permissões:\n\n    {{permissions}}\n\nAdicione-as à sua chave no Immich, em Account Settings → API Keys. Depois, saia do ImmichDrive e abra-o de novo para que ele tente enviar outra vez os arquivos que ainda estão aqui.\n\n\nO ImmichDrive grava este arquivo, nunca o envia e o cria novamente se você o excluir."
 }

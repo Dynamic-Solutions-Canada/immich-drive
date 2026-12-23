@@ -9,8 +9,8 @@ Only the endpoints ImmichDrive calls ([docs/immich-api.md](../../docs/immich-api
 - **Library:** 41 of the test user's photos over September to November 2026, including one 12 MB photo (`IMG_LARGE.png`, random noise) so that opening it takes several Cloud Files fetches; every fifth photo is a favourite; one album ("Test Album", the first five); one partner ("Test Partner") sharing 4 photos.
 - **Timeline:** month buckets, newest first, filtered by `userId`, `isFavorite` and `albumId`; month contents in the newer columnar shape, without `originalFileName`, so ImmichDrive's enrich step (`GET /api/assets/{id}`) runs.
 - **Assets:** metadata with `exifInfo.fileSizeInByte`, a small PNG thumbnail, and the original with HTTP Range support (206).
-- **Upload:** `POST /api/assets` multipart; the file joins the newest month.
-- **Failures on purpose:** the thumbnail of `asset-0007` returns 500, so the thumbnail provider logs a failure to `thumbnail-provider.log` (FIX-063). `--deny-area albums partners` answers those lists with Immich's 403, as for a key without that permission. Restart it with another `--key` to see a rejected key (401). Stop the container to test the offline state and recovery.
+- **Upload:** `POST /api/assets` multipart; the file joins the newest month, and the same bytes again answer with the same asset. `POST /api/albums` and `PUT /api/albums/{id}/assets` create an album and add to it, for the Upload Albums folder.
+- **Failures on purpose:** the thumbnail of `asset-0007` returns 500, so the thumbnail provider logs a failure to `thumbnail-provider.log` (FIX-063). `--deny-area albums partners` answers those lists with Immich's 403, as for a key without that permission, and `--deny-area album-uploads` does so for creating and adding to albums. Restart it with another `--key` to see a rejected key (401). Stop the container to test the offline state and recovery.
 
 Everything is generated in memory at start: synthetic images, a test user and partner on `example.invalid` addresses, and the API key `test-key`, which is a test value, not a secret. Nothing is written to disk.
 
@@ -37,7 +37,7 @@ To change the set, edit `sample-library.json` (a new photo needs CC0 or public d
 
 `contract_test.py` (`npm run check:fake-immich`, part of `validate`) holds one spec of what ImmichDrive reads from each endpoint: fields and their JSON types, response shapes, status codes and the month-key format. It checks the recorded responses of a real Immich release (`contract/immich-v3.4.1.json`) against the spec, then starts the fake in-process and checks it against the same spec, so the fake cannot drift from Immich silently. It needs no server or Docker.
 
-Recorded 2026-11-17 from Immich v3.4.1. What the recording changed in the fake: month keys are `YYYY-MM-01` (not midnight UTC timestamps), and error bodies are `{"message": ...}` with Immich's wording. Immich serves JPEG thumbnails and the fake PNG; ImmichDrive decodes both.
+Recorded 2026-11-17 from Immich v3.4.1, and again on 2026-12-21 from the same release with the upload and album calls added. What the recording changed in the fake: month keys are `YYYY-MM-01` (not midnight UTC timestamps), and error bodies are `{"message": ...}` with Immich's wording. Immich serves JPEG thumbnails and the fake PNG; ImmichDrive decodes both.
 
 To re-record for a new Immich release, when no test VM is running and at least 7 GB is free:
 

@@ -92,7 +92,7 @@ public sealed class PlaceholderPopulator
         await PopulateFavoritesAsync(ct);
         await PopulatePartnersAsync(ct);
         ct.ThrowIfCancellationRequested();
-        if (allOk && _otherFailures == 0 && UploadIsEmpty())
+        if (allOk && _otherFailures == 0 && NothingToUpload())
         {
             _readyFolders.Add(_syncRootPath);
         }
@@ -677,11 +677,15 @@ public sealed class PlaceholderPopulator
         _otherFailures += failed.Count;
     }
 
-    /// <summary>The writable Upload area may contain files still waiting to reach Immich.</summary>
-    private bool UploadIsEmpty()
+    /// <summary>False while a writable upload folder holds files still waiting to reach Immich.</summary>
+    private bool NothingToUpload()
     {
-        string path = Path.Combine(_syncRootPath, UploadService.UploadFolderName);
-        try { return !Directory.Exists(path) || !Directory.EnumerateFileSystemEntries(path).Any(); }
+        try
+        {
+            return !UploadFolders.All
+                .Select(name => Path.Combine(_syncRootPath, name))
+                .Any(folder => Directory.Exists(folder) && UploadFolders.PendingFiles(folder).Any());
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Logger.Warn(ex, "Could not inspect pending uploads before updating root state");

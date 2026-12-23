@@ -12,6 +12,7 @@
   "common.pins-progress": "{{done}} von {{total}} angehefteten Fotos werden heruntergeladen…",
   "common.refresh": "Aktualisieren",
   "common.try-again": "Erneut versuchen",
+  "connection.album-uploads": "Dateien über den Ordner Upload Albums zu Alben hinzufügen (benötigt auch album.read und asset.upload)",
   "connection.albums": "Albums-Ordner",
   "connection.api-key": "API-Schlüssel",
   "connection.api-key-placeholder": "Immich → Account Settings → API Keys",
@@ -116,5 +117,6 @@
   "status.syncing": "{{done}} von etwa {{total}} werden synchronisiert…",
   "status.up-to-date": "Auf dem neuesten Stand",
   "tray.exit": "Beenden",
-  "tray.tooltip": "ImmichDrive: {{status}}"
+  "tray.tooltip": "ImmichDrive: {{status}}",
+  "upload.albums-read-me": "FOTOS ZU EINEM IMMICH-ALBUM HINZUFÜGEN\n\n1. Erstelle hier einen Ordner mit dem Namen des Albums, zum Beispiel „Sommerurlaub“.\n2. Lege Fotos und Videos in diesen Ordner.\n\nDu kannst hier auch einen Ordner ablegen, der schon Fotos enthält.\n\nImmichDrive lädt die Dateien hoch, fügt sie dem Album mit diesem Namen hinzu und entfernt sie danach samt Ordner von hier. Wenn du kein Album mit diesem Namen hast, erstellt ImmichDrive es. Nach der nächsten Synchronisierung erscheinen die Fotos auch im Ordner Albums.\n\n\nORDNER IN ORDNERN\n\nDie Ordnernamen werden zum Namen des Albums verbunden:\n\n    Reisen\\Paris     kommt in das Album „Reisen - Paris“\n    Reisen\\London    kommt in das Album „Reisen - London“\n    Reisen           kommt in das Album „Reisen“\n\n\nGUT ZU WISSEN\n\n- Benenne den Ordner, bevor du Fotos hineinlegst, denn das Hochladen beginnt sofort.\n- Um später weitere Fotos hinzuzufügen, erstelle wieder einen Ordner mit demselben Namen.\n- Es werden nur deine eigenen Alben verwendet, keine Alben, die andere mit dir teilen. Der Name muss genau übereinstimmen, auch bei Groß- und Kleinschreibung.\n- Fotos, die direkt in diesem Ordner und in keinem weiteren Ordner liegen, werden ohne Album hochgeladen.\n\n\nWENN DATEIEN HIER BLEIBEN\n\nDein Immich-API-Schlüssel braucht diese Berechtigungen:\n\n    {{permissions}}\n\nFüge sie deinem Schlüssel in Immich unter Account Settings → API Keys hinzu. Beende dann ImmichDrive und starte es neu, damit es die Dateien, die noch hier liegen, erneut hochlädt.\n\n\nImmichDrive schreibt diese Datei, lädt sie nie hoch und legt sie wieder an, wenn du sie löschst."
 }

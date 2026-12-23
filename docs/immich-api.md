@@ -13,7 +13,7 @@ Validate the key/URL with `GET /api/users/me` (200 + a user object); see `Immich
 
 ## API key permissions
 
-The minimum for browsing photos with thumbnails and opening originals is `user.read`, `asset.read`, `asset.view`, and `asset.download`. Add `album.read` for Albums, `partner.read` for Partners, and `asset.upload` for the Upload folder. All seven cover all app features; no delete, update, API key management, or admin permissions are used.
+The minimum for browsing photos with thumbnails and opening originals is `user.read`, `asset.read`, `asset.view`, and `asset.download`. Add `album.read` for Albums, `partner.read` for Partners, and `asset.upload` for the Upload folder. The Upload Albums folder needs `album.create` and `albumAsset.create` besides `album.read` and `asset.upload`. All nine cover all app features; no delete, update, API key management, or admin permissions are used.
 
 | Endpoint | Permission |
 | --- | --- |
@@ -25,6 +25,8 @@ The minimum for browsing photos with thumbnails and opening originals is `user.r
 | `GET /api/albums` | `album.read` |
 | `GET /api/partners` | `partner.read` |
 | `POST /api/assets` | `asset.upload` |
+| `POST /api/albums` | `album.create` |
+| `PUT /api/albums/{id}/assets` | `albumAsset.create` |
 
 Verified against [Immich's controllers](https://github.com/immich-app/immich/tree/main/server/src/controllers) and [permission enum](https://github.com/immich-app/immich/blob/main/server/src/enum.ts). Recheck these declarations when changing endpoints; timeline endpoints are internal APIs.
 
@@ -63,13 +65,15 @@ We do not need full per-asset metadata for placeholders: id + createdAt + a name
 - **Metadata (enrich)**: `GET /api/assets/{id}` → `{ id, originalFileName, exifInfo { fileSizeInByte, … }, … }`. `EnrichAsync` reads only `originalFileName` and `exifInfo.fileSizeInByte`, and only fills them if still empty/zero. Used when the columnar bucket payload omits the name and size. Best-effort: failures are swallowed.
 - **Thumbnail**: `GET /api/assets/{id}/thumbnail?size=<size>` where `size` is `thumbnail` (small) or `preview` (larger; the client default). Returns a JPEG/WebP image. Used by the thumbnail shell extension, with **no original download**.
 - **Original**: `GET /api/assets/{id}/original` → the full original bytes. `GetOriginalAsync` sends an HTTP `Range` header when given an offset/length, to satisfy partial cfapi `FETCH_DATA` ranges. Used only when the user opens/attaches a file (hydration).
-- **Upload**: `POST /api/assets`, `multipart/form-data` with parts: `assetData` (the file bytes, `application/octet-stream`), `deviceAssetId` (a synthesized `ImmichDrive-<name>-<len>-<ticks>` key), `deviceId` (`ImmichDrive`), `fileCreatedAt`, `fileModifiedAt` (both ISO‑8601 UTC). `UploadAssetAsync` returns true on any success status (created or duplicate).
+- **Upload**: `POST /api/assets`, `multipart/form-data` with parts: `assetData` (the file bytes, `application/octet-stream`), `deviceAssetId` (a synthesized `ImmichDrive-<name>-<len>-<ticks>` key), `deviceId` (`ImmichDrive`), `fileCreatedAt`, `fileModifiedAt` (both ISO‑8601 UTC). The answer is `{ id, status }`: 201 `created`, or 200 `duplicate` with the existing asset's id when Immich already has the same bytes. `UploadAssetAsync` returns the id for both, and null for an error or for a success answer without an id (a proxy's login page), so the local file is kept.
 
 ## Albums
 
 - **List**: `GET /api/albums` → array of `{ id, albumName, assetCount, … }`.
 - **Album contents**: **`GET /api/timeline/bucket?size=MONTH&albumId={id}`** (+ its `/timeline/buckets?…&albumId={id}` to enumerate the months). ⚠️ **Immich v3 removed the embedded `assets` array from `GET /api/albums/{id}`**: it now returns only album metadata (identical keys to the list entry), even with `?withoutAssets=false`. Older versions returned `{ …, assets: [ full asset objects ] }`; relying on that shape silently yielded **empty album folders** on v3 (the call is a 200, so nothing logs). `GetAlbumAssetsAsync` now walks the album-scoped timeline instead. Scope the query by `albumId` **alone** (no `isArchived`/`isTrashed` filter; those would drop assets the album legitimately contains, so the bucket count wouldn't match `assetCount`).
 - The album timeline is **columnar** (same struct-of-arrays as the main timeline: no size, usually no name). Album assets are duplicates of the timeline copy, so `PopulateAlbumsAsync` resolves name/size/type from the **index** (`TryResolveFromIndex`, the asset's timeline row) and only network-enriches the few not indexed (e.g. an archived asset absent from the main timeline). It mirrors them into `Albums\<album name>\`; placeholders reuse the asset id, so thumbnails + hydration work the same as the timeline copy.
+
+- **Uploading into albums** (`AlbumFiler`, for the Upload Albums folder): `GetOwnedAlbumsAsync` lists the albums the user owns, `POST /api/albums` with `{ albumName }` creates a missing one (201, the album), and `PUT /api/albums/{id}/assets` with `{ ids: [assetId] }` adds the asset. That answers 200 with one `{ id, success, error? }` per asset; `error: "duplicate"` means it was already in the album and counts as success. The owner is `ownerId` in the list before Immich v3, and the `albumUsers` entry with `role: "owner"` since; the list also holds albums other people share, which are never used. Immich allows several albums with one name, so the first match is taken. These calls throw on an error status, unlike `GetAlbumsAsync`: an unreadable album list must not look like an empty one, or every upload would create its album again. Permission names checked in Immich's source from v1.137 to v3.4.1, and the calls against a real v3.4.1 (`tests/fake-immich/contract`).
 
 ## Partners
 

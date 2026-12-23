@@ -27,7 +27,7 @@ Unregister with `StorageProviderSyncRootManager.Unregister(Id)` when the user di
 
 - `CF_CALLBACK_TYPE_FETCH_DATA` → our hydration handler.
 - `CF_CALLBACK_TYPE_CANCEL_FETCH_DATA` → cooperatively cancel an in-flight download.
-- `CF_CALLBACK_TYPE_NOTIFY_DELETE` and `CF_CALLBACK_TYPE_NOTIFY_RENAME` → refuse the user's deletes, renames and moves outside `Upload\` (keeps the drive read-only; see [read-only.md](read-only.md)). Windows blocks the user's app until we answer, so every request gets an `ACK_DELETE` / `ACK_RENAME`.
+- `CF_CALLBACK_TYPE_NOTIFY_DELETE` and `CF_CALLBACK_TYPE_NOTIFY_RENAME` → refuse the user's deletes, renames and moves outside the upload folders (keeps the drive read-only; see [read-only.md](read-only.md)). Windows blocks the user's app until we answer, so every request gets an `ACK_DELETE` / `ACK_RENAME`.
 - (`CF_CALLBACK_TYPE_NONE` terminates the array.)
 
 Keep the connection key; call `CfDisconnectSyncRoot(key)` on shutdown. **The process must stay alive while connected**, which is why the tray app is resident.
@@ -42,7 +42,7 @@ Keep the connection key; call `CfDisconnectSyncRoot(key)` on shutdown. **The pro
 - `Albums\<album name>\…`: mirrors Immich albums.
 - `Favorites\…`: flat folder of favorited assets.
 - `Partners\<name>\<month>\…`: each partner's shared library, same month layout.
-- `Upload\`: the one **writable** folder (one-way Immich → PC sync otherwise; the rest of the tree is read-only via a deny ACE; see [read-only.md](read-only.md)).
+- `Upload\` and `Upload Albums\`: the only **writable** folders (one-way Immich → PC sync otherwise; the rest of the tree is read-only via a deny ACE; see [read-only.md](read-only.md)).
 
 There is **no `Recent` folder** (removed); `RemoveLegacyRecentFolder` cleans up any stale one.
 

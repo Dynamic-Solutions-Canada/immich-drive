@@ -12,8 +12,8 @@ namespace ImmichDrive.Services;
 /// keeps working (cfapi placeholder and hydration operations are performed by the cldflt filter and
 /// bypass the user's ACE). Deletes and renames are not denied here: the running provider refuses
 /// them (<see cref="CloudProviderService"/>), so nothing on the folder stops Windows removing the
-/// placeholders when the app is uninstalled. The <c>Upload</c> folder is excluded so the user can
-/// drop files there. See <c>docs/read-only.md</c>.
+/// placeholders when the app is uninstalled. The upload folders (<see cref="UploadFolders"/>) are excluded so
+/// the user can drop files there. See <c>docs/read-only.md</c>.
 /// </summary>
 public static partial class DriveSecurity
 {
@@ -92,7 +92,7 @@ public static partial class DriveSecurity
         }
     }
 
-    /// <summary>Creates the Upload folder and makes it writable (breaks inheritance of the deny, grants full control).</summary>
+    /// <summary>Creates an upload folder and makes it writable (breaks inheritance of the deny, grants full control).</summary>
     public static void EnsureUploadWritable(string uploadPath)
     {
         Directory.CreateDirectory(uploadPath);

@@ -21,7 +21,7 @@ internal static partial class CloudFolderState
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", StringMarshalling = StringMarshalling.Utf16,
         SetLastError = true)]
-    private static partial SafeFileHandle OpenDirectory(
+    private static partial SafeFileHandle OpenItem(
         string fileName, uint desiredAccess, uint shareMode, IntPtr securityAttributes,
         uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
 
@@ -33,21 +33,35 @@ internal static partial class CloudFolderState
 
     /// <summary>
     /// Sets a folder's sync state, converting an ordinary directory in place when necessary.
-    /// Upload uses the pending state until all local files have been uploaded and removed.
+    /// The upload folders use the pending state until all local files have been uploaded and removed.
     /// Returns false when the folder cannot be updated so callers can retry later.
     /// </summary>
-    public static bool SetInSync(string path, bool inSync)
+    public static bool SetInSync(string path, bool inSync) =>
+        SetInSync(new DirectoryInfo(path), inSync, CfApi.CF_CONVERT_FLAGS.CF_CONVERT_FLAG_NONE);
+
+    /// <summary>
+    /// Marks a file the app wrote itself as in sync. Explorer shows a folder as pending while anything
+    /// in it is an ordinary file. The file always keeps its content on disk ("Free up space" is
+    /// refused), because there is no copy on the server to download again.
+    /// </summary>
+    public static bool MarkLocalFileInSync(string path) =>
+        SetInSync(new FileInfo(path), true, CfApi.CF_CONVERT_FLAGS.CF_CONVERT_FLAG_ALWAYS_FULL);
+
+    /// <param name="item">The file or folder to update.</param>
+    /// <param name="inSync">The state to report.</param>
+    /// <param name="convertFlags">Extra flags for an item that is not a placeholder yet.</param>
+    private static bool SetInSync(FileSystemInfo item, bool inSync, CfApi.CF_CONVERT_FLAGS convertFlags)
     {
+        string path = item.FullName;
         try
         {
-            var directory = new DirectoryInfo(path);
-            if (!directory.Exists || directory.LinkTarget != null)
+            if (!item.Exists || item.LinkTarget != null)
             {
                 return false;
             }
 
-            bool isPlaceholder = (directory.Attributes & FileAttributes.ReparsePoint) != 0;
-            using SafeFileHandle handle = OpenDirectory(path, WriteDac, ShareReadWriteDelete,
+            bool isPlaceholder = (item.Attributes & FileAttributes.ReparsePoint) != 0;
+            using SafeFileHandle handle = OpenItem(path, WriteDac, ShareReadWriteDelete,
                 IntPtr.Zero, OpenExisting, FileFlagBackupSemantics, IntPtr.Zero);
             if (handle.IsInvalid)
             {
@@ -57,9 +71,9 @@ internal static partial class CloudFolderState
             var state = inSync
                 ? CfApi.CF_IN_SYNC_STATE.CF_IN_SYNC_STATE_IN_SYNC
                 : CfApi.CF_IN_SYNC_STATE.CF_IN_SYNC_STATE_NOT_IN_SYNC;
-            var flags = inSync
+            var flags = convertFlags | (inSync
                 ? CfApi.CF_CONVERT_FLAGS.CF_CONVERT_FLAG_MARK_IN_SYNC
-                : CfApi.CF_CONVERT_FLAGS.CF_CONVERT_FLAG_NONE;
+                : CfApi.CF_CONVERT_FLAGS.CF_CONVERT_FLAG_NONE);
 
             int hr = isPlaceholder
                 ? CfApi.CfSetInSyncState(handle, state,
@@ -68,7 +82,7 @@ internal static partial class CloudFolderState
                     flags, IntPtr.Zero, IntPtr.Zero);
             if (hr < 0)
             {
-                throw new COMException($"Cloud folder state update failed for {path}", hr);
+                throw new COMException($"Cloud state update failed for {path}", hr);
             }
 
             DriveSecurity.NotifyFolderChanged(path);
@@ -76,7 +90,7 @@ internal static partial class CloudFolderState
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or COMException)
         {
-            Logger.Warn(ex, "Could not set folder sync state to {0}: {1}", inSync, path);
+            Logger.Warn(ex, "Could not set sync state to {0}: {1}", inSync, path);
             return false;
         }
     }

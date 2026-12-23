@@ -12,6 +12,7 @@
   "common.pins-progress": "Téléchargement de {{done}} sur {{total}} photos épinglées…",
   "common.refresh": "Actualiser",
   "common.try-again": "Réessayer",
+  "connection.album-uploads": "Ajouter des fichiers à des albums via le dossier Upload Albums (nécessite aussi album.read et asset.upload)",
   "connection.albums": "Dossiers Albums",
   "connection.api-key": "Clé d’API",
   "connection.api-key-placeholder": "Immich → Account Settings → API Keys",
@@ -116,5 +117,6 @@
   "status.syncing": "Synchronisation de {{done}} sur environ {{total}}…",
   "status.up-to-date": "À jour",
   "tray.exit": "Quitter",
-  "tray.tooltip": "ImmichDrive : {{status}}"
+  "tray.tooltip": "ImmichDrive : {{status}}",
+  "upload.albums-read-me": "AJOUTER DES PHOTOS À UN ALBUM IMMICH\n\n1. Créez ici un dossier portant le nom de l’album, par exemple « Vacances d’été ».\n2. Placez des photos et des vidéos dans ce dossier.\n\nVous pouvez aussi déposer ici un dossier qui contient déjà des photos.\n\nImmichDrive envoie les fichiers, les ajoute à l’album portant ce nom, puis les retire d’ici avec leur dossier. Si vous n’avez aucun album de ce nom, ImmichDrive le crée. Après la synchronisation suivante, les photos apparaissent aussi dans le dossier Albums.\n\n\nDES DOSSIERS DANS DES DOSSIERS\n\nLes noms des dossiers sont réunis pour former le nom de l’album :\n\n    Voyages\\Paris      va dans l’album « Voyages - Paris »\n    Voyages\\Londres    va dans l’album « Voyages - Londres »\n    Voyages            va dans l’album « Voyages »\n\n\nBON À SAVOIR\n\n- Nommez le dossier avant d’y placer des photos, car l’envoi commence aussitôt.\n- Pour ajouter d’autres photos plus tard, recréez un dossier du même nom.\n- Seuls vos propres albums sont utilisés, pas ceux que l’on partage avec vous. Le nom doit être exactement le même, majuscules comprises.\n- Les photos placées directement dans ce dossier, hors de tout autre dossier, sont envoyées sans album.\n\n\nSI DES FICHIERS RESTENT ICI\n\nVotre clé d’API Immich a besoin de ces autorisations :\n\n    {{permissions}}\n\nAjoutez-les à votre clé dans Immich, sous Account Settings → API Keys, puis quittez ImmichDrive et relancez-le. Il réessaie alors d’envoyer les fichiers encore présents ici.\n\n\nImmichDrive écrit ce fichier, ne l’envoie jamais et le recrée si vous le supprimez."
 }

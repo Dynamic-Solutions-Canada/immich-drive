@@ -29,10 +29,10 @@ public sealed class CloudProviderService : IDisposable
     private CF_CALLBACK? _onNotifyDelete;
     private CF_CALLBACK? _onNotifyRename;
 
-    // The sync root and its Upload folder as volume-relative paths ("\Users\me\ImmichDrive"), the
+    // The sync root and its upload folders as volume-relative paths ("\Users\me\ImmichDrive"), the
     // form the callbacks report, so a request can be matched without the drive letter.
     private string _rootPath = "";
-    private string _uploadPrefix = "";
+    private string[] _uploadPrefixes = [];
 
     /// <summary>This process: its own deletes and moves (prune, retire) are always allowed.</summary>
     private static readonly int OwnProcessId = Environment.ProcessId;
@@ -54,7 +54,7 @@ public sealed class CloudProviderService : IDisposable
         }
 
         _rootPath = VolumeRelative(syncRootPath);
-        _uploadPrefix = _rootPath + "\\" + UploadService.UploadFolderName + "\\";
+        _uploadPrefixes = [.. UploadFolders.All.Select(name => _rootPath + "\\" + name + "\\")];
 
         _onFetchData = OnFetchData;
         _onCancelFetchData = OnCancelFetchData;
@@ -139,7 +139,7 @@ public sealed class CloudProviderService : IDisposable
 
     /// <summary>
     /// A placeholder is about to be deleted: allowed for this process's own housekeeping and inside
-    /// Upload, refused everywhere else.
+    /// an upload folder, refused everywhere else.
     /// </summary>
     private void OnNotifyDelete(IntPtr callbackInfoPtr, IntPtr callbackParamsPtr)
     {
@@ -160,7 +160,8 @@ public sealed class CloudProviderService : IDisposable
 
     /// <summary>
     /// A placeholder is about to be renamed or moved: allowed for this process, and for a move that
-    /// stays inside Upload; refused everywhere else, including moves out of the drive.
+    /// stays inside the upload folders, or goes from one to the other; refused everywhere else,
+    /// including moves out of the drive.
     /// </summary>
     private void OnNotifyRename(IntPtr callbackInfoPtr, IntPtr callbackParamsPtr)
     {
@@ -210,9 +211,12 @@ public sealed class CloudProviderService : IDisposable
         info.ProcessInfo != IntPtr.Zero &&
         Marshal.ReadInt32(info.ProcessInfo, CF_PROCESS_INFO_PROCESS_ID_OFFSET) == OwnProcessId;
 
-    /// <summary>True for a path strictly inside the drive's Upload folder (not the folder itself).</summary>
-    private bool IsInUpload(string path) =>
-        _uploadPrefix.Length > 0 && VolumeRelative(path).StartsWith(_uploadPrefix, StringComparison.OrdinalIgnoreCase);
+    /// <summary>True for a path strictly inside one of the drive's upload folders (not the folder itself).</summary>
+    private bool IsInUpload(string path)
+    {
+        string relative = VolumeRelative(path);
+        return _uploadPrefixes.Any(prefix => relative.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>A native path string, or empty for a null pointer.</summary>
     private static string ReadPath(IntPtr path) => path == IntPtr.Zero ? "" : Marshal.PtrToStringUni(path) ?? "";

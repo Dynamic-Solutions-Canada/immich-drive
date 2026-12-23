@@ -50,6 +50,7 @@ internal static partial class CfApi
     {
         CF_CONVERT_FLAG_NONE = 0,
         CF_CONVERT_FLAG_MARK_IN_SYNC = 1,
+        CF_CONVERT_FLAG_ALWAYS_FULL = 8,
     }
 
     public enum CF_IN_SYNC_STATE : uint
@@ -266,7 +267,7 @@ internal static partial class CfApi
     [DllImport(Dll)]
     public static extern int CfReleaseTransferKey(IntPtr fileHandle, ref long transferKey);
 
-    /// <summary>Converts a fully populated directory into an in-sync cloud placeholder.</summary>
+    /// <summary>Converts a fully populated directory, or a file that keeps its content, into a cloud placeholder.</summary>
     [LibraryImport(Dll)]
     public static partial int CfConvertToPlaceholder(
         SafeFileHandle fileHandle, IntPtr fileIdentity, uint fileIdentityLength,

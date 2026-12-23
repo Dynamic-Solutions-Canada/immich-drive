@@ -54,6 +54,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Border Grid.Row="0" Style="{StaticResource CodeBlockBorderStyle}" HorizontalAlignment="Left">
                                 <TextBlock Text="album.read" Style="{StaticResource CodeTextBlockStyle}" />
@@ -69,6 +70,11 @@
                                 <TextBlock Text="asset.upload" Style="{StaticResource CodeTextBlockStyle}" />
                             </Border>
                             <TextBlock Grid.Row="2" Grid.Column="1" l10n:Localize.Text="connection.upload"
+                                       TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Border Grid.Row="3" Style="{StaticResource CodeBlockBorderStyle}" HorizontalAlignment="Left">
+                                <TextBlock Text="album.create&#x0a;albumAsset.create" Style="{StaticResource CodeTextBlockStyle}" />
+                            </Border>
+                            <TextBlock Grid.Row="3" Grid.Column="1" l10n:Localize.Text="connection.album-uploads"
                                        TextWrapping="Wrap" VerticalAlignment="Center" />
                         </Grid>
                         <TextBlock l10n:Localize.Text="connection.not-needed"

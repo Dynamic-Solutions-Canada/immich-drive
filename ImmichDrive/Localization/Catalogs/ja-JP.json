@@ -12,6 +12,7 @@
   "common.pins-progress": "ピン留めした写真をダウンロードしています ({{done}}/{{total}})…",
   "common.refresh": "更新",
   "common.try-again": "再試行",
+  "connection.album-uploads": "Upload Albums フォルダーからアルバムに追加 (album.read と asset.upload も必要)",
   "connection.albums": "Albums フォルダー",
   "connection.api-key": "API キー",
   "connection.api-key-placeholder": "Immich → Account Settings → API Keys",
@@ -116,5 +117,6 @@
   "status.syncing": "同期しています ({{done}}/約 {{total}})…",
   "status.up-to-date": "最新の状態",
   "tray.exit": "終了",
-  "tray.tooltip": "ImmichDrive: {{status}}"
+  "tray.tooltip": "ImmichDrive: {{status}}",
+  "upload.albums-read-me": "IMMICH のアルバムに写真を追加する\n\n1. ここにフォルダーを作成し、「夏の旅行」のようにアルバムの名前を付けます。\n2. そのフォルダーに写真や動画を入れます。\n\nすでに写真が入っているフォルダーをそのままドロップすることもできます。\n\nImmichDrive はファイルをアップロードして同じ名前のアルバムに追加し、その後、ファイルとフォルダーをここから削除します。同じ名前のアルバムがない場合は、ImmichDrive が作成します。次の同期の後、写真は Albums フォルダーにも表示されます。\n\n\nフォルダーの中のフォルダー\n\nフォルダー名をつなげたものがアルバム名になります。\n\n    旅行\\パリ        アルバム「旅行 - パリ」に追加\n    旅行\\ロンドン    アルバム「旅行 - ロンドン」に追加\n    旅行             アルバム「旅行」に追加\n\n\n知っておきたいこと\n\n- アップロードはすぐに始まるため、写真を入れる前にフォルダーに名前を付けてください。\n- 後から写真を追加するには、同じ名前のフォルダーをもう一度作成します。\n- 使われるのはご自身のアルバムだけで、共有されたアルバムは使われません。名前は大文字と小文字も含めて完全に一致する必要があります。\n- フォルダーに入れず、ここに直接置いた写真は、アルバムに追加せずにアップロードされます。\n\n\nファイルがここに残っている場合\n\nImmich の API キーには次の権限が必要です。\n\n    {{permissions}}\n\nImmich の Account Settings → API Keys でキーに権限を追加し、ImmichDrive を終了してからもう一度起動してください。ここに残っているファイルのアップロードをやり直します。\n\n\nこのファイルは ImmichDrive が作成したもので、アップロードされることはありません。削除しても、もう一度作成されます。"
 }

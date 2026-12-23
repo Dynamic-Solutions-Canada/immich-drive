@@ -9,7 +9,7 @@ names the people and albums in that listing language; the shapes are the same. I
 against a recorded Immich release does that. See README.md.
 
 Usage:
-    python3 fake_immich.py [--port 2283] [--key test-key] [--fail-thumbnail ASSET_ID ...] [--deny-area albums|partners ...]
+    python3 fake_immich.py [--port 2283] [--key test-key] [--fail-thumbnail ASSET_ID ...] [--deny-area albums|partners|album-uploads ...]
                            [--library DIR [--sample-data FILE --locale LOCALE]]
 
 Endpoints (all under /api, all but /server/ping need the x-api-key header):
@@ -22,7 +22,9 @@ Endpoints (all under /api, all but /server/ping need the x-api-key header):
     GET  /assets/{id}/original           the original bytes, with HTTP Range support
     GET  /albums                         the albums (one, or the sample library's)
     GET  /partners?direction=shared-with one partner, whose library is reached with userId
-    POST /assets                         multipart upload; the asset joins the newest month
+    POST /assets                         multipart upload; the asset joins the newest month, repeated bytes are a duplicate
+    POST /albums                         creates an album
+    PUT  /albums/{id}/assets             adds assets to an album
 """
 from __future__ import annotations
 
@@ -219,6 +221,36 @@ class Library:
             self.assets.append(asset)
             return asset
 
+    def find_same(self, data: bytes) -> Asset | None:
+        """The user's asset with exactly these bytes, as Immich's checksum finds a repeated upload."""
+        with self._lock:
+            return next((a for a in self.assets if a.owner == USER_ID and a.original == data), None)
+
+    def add_album(self, name: str) -> str:
+        """Creates an empty album owned by the user and returns its id. Names may repeat, as in Immich."""
+        with self._lock:
+            album_id = f"album-{len(self.albums) + 1:04d}"
+            self.albums[album_id] = (name, set())
+            return album_id
+
+    def add_to_album(self, album_id: str, asset_ids: list[str]) -> list[dict] | None:
+        """One result per asset, as Immich answers, or None when there is no such album."""
+        with self._lock:
+            if album_id not in self.albums:
+                return None
+            members = self.albums[album_id][1]
+            known = {a.id for a in self.assets}
+            results = []
+            for asset_id in asset_ids:
+                if asset_id in members:
+                    results.append({"id": asset_id, "success": False, "error": "duplicate"})
+                elif asset_id not in known:
+                    results.append({"id": asset_id, "success": False, "error": "no_permission"})
+                else:
+                    members.add(asset_id)
+                    results.append({"id": asset_id, "success": True})
+            return results
+
 
 def asset_data_part(content_type: str, body: bytes) -> tuple[str, bytes] | None:
     """The file name and bytes of the multipart `assetData` part, or None.
@@ -261,6 +293,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self.route("POST")
 
+    def do_PUT(self):
+        self.route("PUT")
+
     def route(self, method: str) -> None:
         url = urlparse(self.path)
         path = url.path.removeprefix("/api")
@@ -278,13 +313,25 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and path == "/timeline/bucket":
             return self.send_json(self.bucket(query))
         for area, permission in (("albums", "album.read"), ("partners", "partner.read")):
-            if path == f"/{area}" and area in self.denied_areas:
+            if method == "GET" and path == f"/{area}" and area in self.denied_areas:
                 return self.send_json({"message": f"Missing required permission: {permission}"}, HTTPStatus.FORBIDDEN)
         if method == "GET" and path == "/albums":
-            return self.send_json([
-                {"id": album_id, "albumName": name, "assetCount": len(members)}
-                for album_id, (name, members) in self.library.albums.items()
-            ])
+            return self.send_json([self.describe_album(album_id) for album_id in list(self.library.albums)])
+        if method == "POST" and path == "/albums":
+            body = self.read_body()
+            if "album-uploads" in self.denied_areas:
+                return self.send_json({"message": "Missing required permission: album.create"}, HTTPStatus.FORBIDDEN)
+            album_id = self.library.add_album(json.loads(body)["albumName"])
+            return self.send_json(self.describe_album(album_id), HTTPStatus.CREATED)
+        album_assets = re.fullmatch(r"/albums/([^/]+)/assets", path)
+        if method == "PUT" and album_assets:
+            body = self.read_body()
+            if "album-uploads" in self.denied_areas:
+                return self.send_json({"message": "Missing required permission: albumAsset.create"}, HTTPStatus.FORBIDDEN)
+            results = self.library.add_to_album(album_assets.group(1), json.loads(body)["ids"])
+            if results is None:
+                return self.send_json({"message": "Not found or no albumAsset.create access"}, HTTPStatus.BAD_REQUEST)
+            return self.send_json(results)
         if method == "GET" and path == "/partners":
             return self.send_json([{"id": PARTNER_ID, **self.library.partner}])
         if method == "POST" and path == "/assets":
@@ -311,6 +358,16 @@ class Handler(BaseHTTPRequestHandler):
                 "exifInfo": {"fileSizeInByte": len(asset.original)},
             })
         return self.send_json({"message": "Not found"}, HTTPStatus.NOT_FOUND)
+
+    def describe_album(self, album_id: str) -> dict:
+        """An album as Immich v3 lists it: the owner is the albumUsers entry with the role "owner"."""
+        name, members = self.library.albums[album_id]
+        return {
+            "id": album_id,
+            "albumName": name,
+            "assetCount": len(members),
+            "albumUsers": [{"user": {"id": USER_ID, **self.library.user}, "role": "owner"}],
+        }
 
     def buckets(self, query) -> list[dict]:
         """Month buckets for the query, newest first, keyed "YYYY-MM-01" like Immich v3.4.1."""
@@ -363,14 +420,20 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(part)
 
     def upload(self) -> None:
-        """A multipart upload: the assetData part becomes a new asset (201 created)."""
-        length = int(self.headers.get("Content-Length") or 0)
-        body = self.rfile.read(length)
-        part = asset_data_part(self.headers.get("Content-Type") or "", body)
+        """A multipart upload: the assetData part becomes a new asset (201 created), or answers with
+        the asset that already has those bytes (200 duplicate)."""
+        part = asset_data_part(self.headers.get("Content-Type") or "", self.read_body())
         if part is None:
             return self.send_json({"message": "No assetData part"}, HTTPStatus.BAD_REQUEST)
+        same = self.library.find_same(part[1])
+        if same is not None:
+            return self.send_json({"id": same.id, "status": "duplicate"})
         asset = self.library.add_upload(*part)
         self.send_json({"id": asset.id, "status": "created"}, HTTPStatus.CREATED)
+
+    def read_body(self) -> bytes:
+        """The whole request body. Read it before any answer, or the connection can't be reused."""
+        return self.rfile.read(int(self.headers.get("Content-Length") or 0))
 
     def send_json(self, value, status: HTTPStatus = HTTPStatus.OK) -> None:
         self.send_bytes(json.dumps(value).encode("utf-8"), "application/json", status)
@@ -405,7 +468,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=2283)
     parser.add_argument("--key", default="test-key", help="The API key the fake accepts. A test value, not a secret.")
     parser.add_argument("--fail-thumbnail", nargs="*", default=[], help="Asset ids whose thumbnail returns 500.")
-    parser.add_argument("--deny-area", nargs="*", default=[], choices=["albums", "partners"],
+    parser.add_argument("--deny-area", nargs="*", default=[], choices=["albums", "partners", "album-uploads"],
                         help="Areas answered with 403, as for a key without that permission.")
     parser.add_argument("--library", type=Path, default=None,
                         help="Serve the sample library in this folder (library.json and its photos) instead of the synthetic one.")

@@ -31,7 +31,7 @@ try
     var file = Path.Combine(root, "photo.jpg");
     File.WriteAllText(file, "photo");
     Enqueue(file);
-    client.Upload = _ => Task.FromResult(false);
+    client.Upload = _ => Task.FromResult<string?>(null);
     await Process();
     Check(CloudFolderState.Last == false && File.Exists(file), "failed upload stays pending after queue drains");
     File.Delete(file);
@@ -40,11 +40,11 @@ try
     Check(CloudFolderState.Last == true, "external deletion clears pending state");
     File.WriteAllText(file, "photo");
     Enqueue(file);
-    var completion = new TaskCompletionSource<bool>();
+    var completion = new TaskCompletionSource<string?>();
     client.Upload = _ => completion.Task;
     var processing = Process();
     Check(CloudFolderState.Last == false, "in-flight upload reports pending before HTTP finishes");
-    completion.SetResult(true);
+    completion.SetResult("asset");
     await processing;
     Check(CloudFolderState.Last == true && !File.Exists(file), "successful upload clears pending after local deletion");
     File.WriteAllText(file, "photo");
@@ -73,8 +73,7 @@ try
     CloudFolderState.Succeed = true;
     Refresh();
     Check(CloudFolderState.Calls == calls + 1 && CloudFolderState.Last == true, "failed Cloud Files update retries");
-    Directory.Delete(Path.Combine(root, "nested"));
-    Directory.Delete(root);
+    Directory.Delete(root, true);
     Refresh();
     Check(CloudFolderState.Last == false, "enumeration failure never reports complete");
 
@@ -103,8 +102,15 @@ namespace ImmichDrive.Services
 {
     public sealed class ImmichClient
     {
-        public Func<string, Task<bool>> Upload = _ => Task.FromResult(true);
-        public Task<bool> UploadAssetAsync(string path) => Upload(path);
+        public Func<string, Task<string?>> Upload = _ => Task.FromResult<string?>("asset");
+        public Task<string?> UploadAssetAsync(string path) => Upload(path);
+    }
+    /// <summary>Never used here: this harness watches the plain Upload folder.</summary>
+    public sealed class AlbumFiler
+    {
+        public bool Refused => false;
+        public void StartBatch() { }
+        public Task<bool> AddAsync(string assetId, string albumName) => Task.FromResult(true);
     }
     internal static class CloudFolderState
     {
@@ -129,6 +135,7 @@ namespace NLog
     {
         public void Warn(Exception ex, string message, params object[] args) { }
         public void Warn(string message, params object[] args) { }
+        public void Debug(Exception ex, string message, params object[] args) { }
         public void Info(string message, params object[] args) { }
     }
     public static class LogManager

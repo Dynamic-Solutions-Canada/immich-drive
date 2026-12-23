@@ -106,15 +106,13 @@ public sealed class PinHydrationService : IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
-    /// <summary>Queue an attribute change, excluding the writable Upload area and root metadata.</summary>
+    /// <summary>Queue an attribute change, excluding the writable upload folders and root metadata.</summary>
     private void Queue(string path, bool trackHydration = false)
     {
         string relative = Path.GetRelativePath(_root, path);
         if (relative == "desktop.ini" || relative == ".." ||
             relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
-            relative.Equals(UploadService.UploadFolderName, StringComparison.OrdinalIgnoreCase) ||
-            relative.StartsWith(UploadService.UploadFolderName + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase))
+            UploadFolders.Contains(relative))
         {
             return;
         }
@@ -196,8 +194,7 @@ public sealed class PinHydrationService : IDisposable
                             return;
                         }
 
-                        if (child.Equals(Path.Combine(_root, UploadService.UploadFolderName),
-                                StringComparison.OrdinalIgnoreCase))
+                        if (UploadFolders.IsUploadFolder(_root, child))
                         {
                             continue;
                         }
@@ -475,8 +472,7 @@ public sealed class PinHydrationService : IDisposable
                             return;
                         }
 
-                        if (path.Equals(Path.Combine(_root, UploadService.UploadFolderName),
-                                StringComparison.OrdinalIgnoreCase))
+                        if (UploadFolders.IsUploadFolder(_root, path))
                         {
                             continue;
                         }

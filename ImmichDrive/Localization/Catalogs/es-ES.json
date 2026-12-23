@@ -12,6 +12,7 @@
   "common.pins-progress": "Descargando {{done}} de {{total}} fotos ancladas…",
   "common.refresh": "Actualizar",
   "common.try-again": "Reintentar",
+  "connection.album-uploads": "Añadir archivos a álbumes con la carpeta Upload Albums (también necesita album.read y asset.upload)",
   "connection.albums": "Carpetas de Albums",
   "connection.api-key": "Clave de API",
   "connection.api-key-placeholder": "Immich → Account Settings → API Keys",
@@ -116,5 +117,6 @@
   "status.syncing": "Sincronizando {{done}} de unas {{total}}…",
   "status.up-to-date": "Al día",
   "tray.exit": "Salir",
-  "tray.tooltip": "ImmichDrive: {{status}}"
+  "tray.tooltip": "ImmichDrive: {{status}}",
+  "upload.albums-read-me": "AÑADIR FOTOS A UN ÁLBUM DE IMMICH\n\n1. Crea aquí una carpeta con el nombre del álbum, por ejemplo \"Viaje de verano\".\n2. Pon fotos y vídeos en esa carpeta.\n\nTambién puedes soltar aquí una carpeta que ya tenga fotos.\n\nImmichDrive sube los archivos, los añade al álbum con ese nombre y después los quita de aquí junto con su carpeta. Si no tienes ningún álbum con ese nombre, ImmichDrive lo crea. Tras la siguiente sincronización, las fotos aparecen también en la carpeta Albums.\n\n\nCARPETAS DENTRO DE CARPETAS\n\nLos nombres de las carpetas se unen para formar el nombre del álbum:\n\n    Viajes\\París      va al álbum \"Viajes - París\"\n    Viajes\\Londres    va al álbum \"Viajes - Londres\"\n    Viajes            va al álbum \"Viajes\"\n\n\nCONVIENE SABER\n\n- Pon el nombre a la carpeta antes de añadir fotos, porque la subida empieza enseguida.\n- Para añadir más fotos después, vuelve a crear una carpeta con el mismo nombre.\n- Solo se usan tus propios álbumes, no los que otras personas comparten contigo. El nombre debe coincidir exactamente, incluidas las mayúsculas.\n- Las fotos que pongas directamente en esta carpeta, fuera de cualquier otra, se suben sin álbum.\n\n\nSI LOS ARCHIVOS SE QUEDAN AQUÍ\n\nTu clave de API de Immich necesita estos permisos:\n\n    {{permissions}}\n\nAñádelos a tu clave en Immich, en Account Settings → API Keys. Después, sal de ImmichDrive y vuelve a abrirlo para que intente subir de nuevo los archivos que siguen aquí.\n\n\nImmichDrive escribe este archivo, nunca lo sube y lo vuelve a crear si lo eliminas."
 }

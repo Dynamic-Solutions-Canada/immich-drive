@@ -33,6 +33,8 @@ public sealed class DriveManager
 
     public static DriveManager Current { get; } = new();
 
+    private DriveManager() => UiText.Changed += OnLanguageChanged;
+
     /// <summary>Bump when the on-disk folder/file naming scheme changes (forces a clean rebuild).</summary>
     private const int CurrentLayoutVersion = 4;
 
@@ -54,7 +56,7 @@ public sealed class DriveManager
     private readonly SemaphoreSlim _populateLock = new(1, 1);
     private Timer? _fastTimer;
     private Timer? _slowTimer;
-    private UploadService? _upload;
+    private readonly List<UploadService> _uploads = [];
     private PinHydrationService? _pins;
     private LocalizedMessage? _populateIssue;
 
@@ -149,8 +151,7 @@ public sealed class DriveManager
             _provider?.Disconnect();
             _provider?.Dispose();
             _provider = null;
-            _upload?.Dispose();
-            _upload = null;
+            StopUploads();
             _pins?.Dispose();
             _pins = null;
 
@@ -475,27 +476,57 @@ public sealed class DriveManager
     };
 
     /// <summary>
-    /// Creates a writable <c>Upload\</c> folder and starts watching it for uploads. ACL work runs off
-    /// the connect path (icacls over the tree takes a few seconds); the folder icon and the read-only
-    /// ACE are set earlier, before the first sync.
+    /// Creates the writable upload folders and starts watching them. ACL work runs off the connect
+    /// path (icacls over the tree takes a few seconds); the folder icon and the read-only ACE are set
+    /// earlier, before the first sync.
     /// </summary>
     private void SetUpSecurityAndUpload(string syncRoot)
     {
-        string uploadDir = Path.Combine(syncRoot, UploadService.UploadFolderName);
+        string uploadDir = Path.Combine(syncRoot, UploadFolders.Upload);
+        string albumsUploadDir = Path.Combine(syncRoot, UploadFolders.UploadAlbums);
 
         _ = Task.Run(() =>
         {
             try
             {
                 // The folder icon and the read-only ACE are set before the first sync (ConnectAsync).
-                DriveSecurity.EnsureUploadWritable(uploadDir);  // the Upload folder stays writable
+                DriveSecurity.EnsureUploadWritable(uploadDir);  // the upload folders stay writable
+                DriveSecurity.EnsureUploadWritable(albumsUploadDir);
+                UploadReadMe.Write(albumsUploadDir);            // needs the folder writable
             }
             catch (Exception ex) { Logger.Warn(ex, "Security setup failed"); }
         });
 
-        _upload?.Dispose();
-        _upload = new UploadService(_client!, uploadDir);
-        _upload.Start();
+        StopUploads();
+        _uploads.Add(new UploadService(_client!, uploadDir));
+        _uploads.Add(new UploadService(_client!, albumsUploadDir, new AlbumFiler(_client!)));
+        foreach (var upload in _uploads)
+        {
+            upload.Start();
+        }
+    }
+
+    /// <summary>Stops watching the upload folders. Files still in them stay there until the next connect.</summary>
+    private void StopUploads()
+    {
+        foreach (var upload in _uploads)
+        {
+            upload.Dispose();
+        }
+
+        _uploads.Clear();
+    }
+
+    /// <summary>Rewrites the upload instructions after a language change, when the drive has them.</summary>
+    private void OnLanguageChanged()
+    {
+        if (_uploads.Count == 0)
+        {
+            return;   // written in the current language at the next connect
+        }
+
+        string folder = Path.Combine(SettingsManager.Current.EffectiveSyncRootPath, UploadFolders.UploadAlbums);
+        _ = Task.Run(() => UploadReadMe.Write(folder));
     }
 
     private void StartAutoRefresh()
@@ -708,7 +739,7 @@ public sealed class DriveManager
 
     /// <summary>
     /// Retires the previous drive folder after the user relocates the drive to <paramref name="newRoot"/>.
-    /// Rescues any not-yet-uploaded files from the old <c>Upload\</c>, then <b>renames the old folder aside</b>
+    /// Rescues any not-yet-uploaded files from the old upload folders, then <b>renames the old folder aside</b>
     /// (atomic, same-volume) so it disappears from Explorer immediately, and deletes the renamed tree in the
     /// background: a large placeholder tree can take a minute-plus to delete, and the user shouldn't watch the
     /// old folder linger meanwhile. The renamed path is recorded so an interrupted delete (e.g. the app is quit
@@ -737,7 +768,20 @@ public sealed class DriveManager
                 // tree (no need for a slow recursive icacls grant). Then salvage pending uploads before the
                 // folder moves out from under their paths.
                 DriveSecurity.RemoveReadOnly(oldRoot);
-                RescuePendingUploads(oldRoot, newRoot);
+                // The new upload folders must be writable first: the new drive's read-only ACE may
+                // already apply.
+                foreach (string name in UploadFolders.All)
+                {
+                    DriveSecurity.EnsureUploadWritable(Path.Combine(newRoot, name));
+                }
+
+                if (!UploadFolders.MovePendingFiles(oldRoot, newRoot))
+                {
+                    // The files left are the user's only copies, so the old upload folders stay.
+                    Logger.Warn("Keeping the upload folders in {0}: some waiting files could not be moved", oldRoot);
+                    WipeSyncRootSubfolders(oldRoot);
+                    return;
+                }
 
                 // Rename aside so Explorer stops showing the old folder right away; delete the renamed tree
                 // afterwards. If the rename fails (e.g. a handle is open on it), fall back to deleting in place.
@@ -857,40 +901,6 @@ public sealed class DriveManager
         }
     }
 
-    /// <summary>Moves any files the user dropped in the old <c>Upload\</c> into the new one so a relocation
-    /// mid-upload doesn't lose them.</summary>
-    private static void RescuePendingUploads(string oldRoot, string newRoot)
-    {
-        try
-        {
-            string oldUpload = Path.Combine(oldRoot, UploadService.UploadFolderName);
-            if (!Directory.Exists(oldUpload))
-            {
-                return;
-            }
-
-            string newUpload = Path.Combine(newRoot, UploadService.UploadFolderName);
-            Directory.CreateDirectory(newUpload);
-            foreach (var file in Directory.GetFiles(oldUpload, "*", SearchOption.AllDirectories))
-            {
-                try
-                {
-                    string dest = Path.Combine(newUpload, Path.GetFileName(file));
-                    for (int n = 2; File.Exists(dest); n++)
-                    {
-                        dest = Path.Combine(newUpload, $"{Path.GetFileNameWithoutExtension(file)} ({n}){Path.GetExtension(file)}");
-                    }
-
-                    File.SetAttributes(file, FileAttributes.Normal);
-                    File.Move(file, dest);
-                    Logger.Info("Rescued pending upload {0} -> {1}", file, dest);
-                }
-                catch (Exception ex) { Logger.Warn(ex, "Rescuing pending upload {0} failed", file); }
-            }
-        }
-        catch (Exception ex) { Logger.Warn(ex, "Rescuing pending uploads from {0} failed", oldRoot); }
-    }
-
     /// <summary>Clears ReadOnly/Hidden/System on every file and folder so <see cref="Directory.Delete(string,bool)"/>
     /// can remove the tree (placeholders carry ReadOnly; desktop.ini is Hidden+System).</summary>
     private static void ClearAttributesRecursive(string root)
@@ -922,7 +932,10 @@ public sealed class DriveManager
         catch { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
     }
 
-    /// <summary>Deletes the placeholder folders under the sync root (for a clean layout rebuild).</summary>
+    /// <summary>
+    /// Deletes the placeholder folders under the sync root (for a clean layout rebuild). The upload
+    /// folders stay: files waiting in them are the user's only copy.
+    /// </summary>
     private static void WipeSyncRootSubfolders(string syncRoot)
     {
         DriveSecurity.RemoveReadOnly(syncRoot); // lift the read-only deny so the wipe can delete
@@ -930,6 +943,11 @@ public sealed class DriveManager
         {
             foreach (var dir in Directory.GetDirectories(syncRoot))
             {
+                if (UploadFolders.IsUploadFolder(syncRoot, dir))
+                {
+                    continue;
+                }
+
                 try
                 {
                     // Our folders are ReadOnly and hold Hidden/System desktop.ini files, so clear
@@ -958,7 +976,7 @@ public sealed class DriveManager
         StopWatchdog();
         _fastTimer?.Dispose(); _fastTimer = null;
         _slowTimer?.Dispose(); _slowTimer = null;
-        _upload?.Dispose(); _upload = null;
+        StopUploads();
         _pins?.Dispose(); _pins = null;
         if (!string.IsNullOrWhiteSpace(SettingsManager.Current.ServerUrl))
         {

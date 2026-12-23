@@ -394,8 +394,132 @@ public sealed class ImmichClient : IDisposable
         catch { /* best effort */ }
     }
 
-    /// <summary>Uploads a local file to Immich as a new asset. Returns true on success (created or duplicate).</summary>
-    public async Task<bool> UploadAssetAsync(string filePath, CancellationToken ct = default)
+    /// <summary>
+    /// The albums the current user owns. Albums other people share with them are left out. Unlike
+    /// <see cref="GetAlbumsAsync"/>, throws when the server refuses the request: a caller about to
+    /// create a missing album must never mistake "not allowed to look" for "no such album".
+    /// </summary>
+    public async Task<List<AlbumRef>> GetOwnedAlbumsAsync(CancellationToken ct = default)
+    {
+        using var meDoc = await GetJsonAsync($"{ApiBase}/users/me", ct);
+        string? userId = GetStr(meDoc.RootElement, "id");
+
+        using var doc = await GetJsonAsync($"{ApiBase}/albums", ct);
+        var result = new List<AlbumRef>();
+        foreach (var el in doc.RootElement.EnumerateArray())
+        {
+            string? id = GetStr(el, "id");
+            string? name = GetStr(el, "albumName");
+
+            // An entry without an owner counts as the user's: skipping it would create the album again.
+            string? ownerId = AlbumOwnerId(el);
+            if (!string.IsNullOrEmpty(id) && name != null && (ownerId == null || ownerId == userId))
+            {
+                result.Add(new AlbumRef(id, name));
+            }
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// The owner's user id from an album list entry: <c>ownerId</c> before Immich v3, and the
+    /// <c>albumUsers</c> entry whose role is "owner" since. Null when neither is present.
+    /// </summary>
+    private static string? AlbumOwnerId(JsonElement album)
+    {
+        if (GetStr(album, "ownerId") is { } ownerId)
+        {
+            return ownerId;
+        }
+
+        if (!album.TryGetProperty("albumUsers", out var users) || users.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        foreach (var entry in users.EnumerateArray())
+        {
+            if (GetStr(entry, "role") == "owner" && entry.TryGetProperty("user", out var user))
+            {
+                return GetStr(user, "id");
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Creates an empty album owned by the current user and returns its id. Throws when refused.</summary>
+    public async Task<string> CreateAlbumAsync(string name, CancellationToken ct = default)
+    {
+        using var content = JsonBody(writer => writer.WriteString("albumName", name));
+        using var resp = await _http.PostAsync($"{ApiBase}/albums", content, ct);
+        using var doc = await ReadJsonAsync(resp, ct);
+        return GetStr(doc.RootElement, "id") ?? throw new JsonException("Immich returned no id for the new album");
+    }
+
+    /// <summary>
+    /// Adds an asset to an album. True when the asset is in the album afterwards, including when it
+    /// already was. Throws when the server refuses the whole request.
+    /// </summary>
+    public async Task<bool> AddToAlbumAsync(string albumId, string assetId, CancellationToken ct = default)
+    {
+        using var content = JsonBody(writer =>
+        {
+            writer.WriteStartArray("ids");
+            writer.WriteStringValue(assetId);
+            writer.WriteEndArray();
+        });
+        using var resp = await _http.PutAsync($"{ApiBase}/albums/{Uri.EscapeDataString(albumId)}/assets", content, ct);
+        using var doc = await ReadJsonAsync(resp, ct);
+
+        // One result per asset: { id, success, error? }, where error "duplicate" means already there.
+        foreach (var el in doc.RootElement.EnumerateArray())
+        {
+            bool added = el.TryGetProperty("success", out var success) && success.ValueKind == JsonValueKind.True;
+            if (added || GetStr(el, "error") == "duplicate")
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>GETs a URL as JSON; throws <see cref="HttpRequestException"/> with the status on an error answer.</summary>
+    private async Task<JsonDocument> GetJsonAsync(string url, CancellationToken ct)
+    {
+        using var resp = await _http.GetAsync(url, ct);
+        return await ReadJsonAsync(resp, ct);
+    }
+
+    /// <summary>Reads a response as JSON; throws <see cref="HttpRequestException"/> with the status on an error answer.</summary>
+    private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage resp, CancellationToken ct)
+    {
+        resp.EnsureSuccessStatusCode();
+        await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+        return await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+    }
+
+    /// <summary>A JSON object body; <paramref name="writeProperties"/> writes what goes inside the braces.</summary>
+    private static ByteArrayContent JsonBody(Action<Utf8JsonWriter> writeProperties)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartObject();
+            writeProperties(writer);
+            writer.WriteEndObject();
+        }
+
+        var content = new ByteArrayContent(buffer.ToArray());
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        return content;
+    }
+
+    /// <summary>
+    /// Uploads a local file to Immich. Returns the asset's id, which for a file Immich already has is
+    /// the existing asset's, or null when the upload failed. A success status without an id (a
+    /// proxy's login page, for example) counts as a failure, so the caller keeps the local file.
+    /// </summary>
+    public async Task<string?> UploadAssetAsync(string filePath, CancellationToken ct = default)
     {
         try
         {
@@ -411,9 +535,10 @@ public sealed class ImmichClient : IDisposable
             content.Add(new StringContent(info.LastWriteTimeUtc.ToString("o")), "fileModifiedAt");
 
             using var resp = await _http.PostAsync($"{ApiBase}/assets", content, ct);
-            return resp.IsSuccessStatusCode;
+            using var doc = await ReadJsonAsync(resp, ct);
+            return GetStr(doc.RootElement, "id") is { Length: > 0 } id ? id : null;
         }
-        catch { return false; }
+        catch { return null; }
     }
 
     /// <summary>Small thumbnail bytes for an asset. <paramref name="size"/> is "thumbnail" or "preview".</summary>

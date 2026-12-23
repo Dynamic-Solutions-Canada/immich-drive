@@ -12,6 +12,7 @@
   "common.pins-progress": "正在下载 {{done}}/{{total}} 张已固定的照片…",
   "common.refresh": "刷新",
   "common.try-again": "重试",
+  "connection.album-uploads": "通过 Upload Albums 文件夹将文件添加到相册（还需要 album.read 和 asset.upload）",
   "connection.albums": "Albums 文件夹",
   "connection.api-key": "API 密钥",
   "connection.api-key-placeholder": "Immich → Account Settings → API Keys",
@@ -116,5 +117,6 @@
   "status.syncing": "正在同步 {{done}}/约 {{total}}…",
   "status.up-to-date": "已是最新",
   "tray.exit": "退出",
-  "tray.tooltip": "ImmichDrive：{{status}}"
+  "tray.tooltip": "ImmichDrive：{{status}}",
+  "upload.albums-read-me": "将照片添加到 Immich 相册\n\n1. 在此处新建一个文件夹，并以相册名称命名，例如“夏日旅行”。\n2. 将照片和视频放入该文件夹。\n\n你也可以直接放入一个已有照片的文件夹。\n\nImmichDrive 会上传这些文件，将其添加到同名相册，然后从此处移除这些文件及其文件夹。如果你没有同名相册，ImmichDrive 会创建一个。下次同步后，这些照片也会出现在 Albums 文件夹中。\n\n\n文件夹中的文件夹\n\n各级文件夹名称会连接起来，组成相册名称：\n\n    旅行\\巴黎    添加到相册“旅行 - 巴黎”\n    旅行\\伦敦    添加到相册“旅行 - 伦敦”\n    旅行         添加到相册“旅行”\n\n\n使用须知\n\n- 请先为文件夹命名，再放入照片，因为上传会立即开始。\n- 以后要添加更多照片时，再次新建同名文件夹即可。\n- 只会使用你自己的相册，不会使用他人与你共享的相册。名称必须完全一致，包括大小写。\n- 直接放在此文件夹中（不在任何子文件夹内）的照片会上传，但不会添加到相册。\n\n\n如果文件一直留在此处\n\n你的 Immich API 密钥需要以下权限：\n\n    {{permissions}}\n\n请在 Immich 的 Account Settings → API Keys 下为密钥添加这些权限，然后退出并重新启动 ImmichDrive。它会重新尝试上传仍留在此处的文件。\n\n\n此文件由 ImmichDrive 写入，永远不会上传；如果你将其删除，ImmichDrive 会重新创建。"
 }

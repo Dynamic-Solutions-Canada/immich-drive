@@ -42,7 +42,7 @@ SPEC: dict[str, dict] = {
     "timeline_bucket": {"status": 200, "columnar": {"id": "str", "fileCreatedAt": "str", "isImage": "bool", "duration": "str?"}},
     "timeline_bucket_album": {"status": 200, "columnar": {"id": "str", "fileCreatedAt": "str", "isImage": "bool", "duration": "str?"}},
     "partners": {"status": 200, "list_of": {"id": "str", "name": "str", "email": "str"}},
-    "albums": {"status": 200, "list_of": {"id": "str", "albumName": "str", "assetCount": "int"}},
+    "albums": {"status": 200, "list_of": {"id": "str", "albumName": "str", "assetCount": "int"}, "album_owner": True},
     "asset": {"status": 200, "fields": {"id": "str", "originalFileName": "str", "type": "str", "fileCreatedAt": "str"},
               "exif": {"fileSizeInByte": "int"}},
     "asset_thumbnail": {"status": 200, "image": True},
@@ -50,6 +50,15 @@ SPEC: dict[str, dict] = {
     "users_me_bad_key": {"status": 401, "fields": {"message": "str"}},
     "partners_without_permission": {"status": 403, "fields": {"message": "str"}},
     "albums_without_permission": {"status": 403, "fields": {"message": "str"}},
+    "asset_upload": {"status": 201, "fields": {"id": "str", "status": "str"}},
+    "asset_upload_duplicate": {"status": 200, "fields": {"id": "str", "status": "str"}},
+    "album_create": {"status": 201, "fields": {"id": "str", "albumName": "str"}},
+    "album_add_asset": {"status": 200, "list_of": {"id": "str", "success": "bool"}, "first": {"success": True}},
+    "album_add_asset_again": {"status": 200, "list_of": {"id": "str", "success": "bool", "error": "str"},
+                              "first": {"success": False, "error": "duplicate"}},
+    "album_create_without_permission": {"status": 403, "fields": {"message": "str"}},
+    "album_add_asset_without_permission": {"status": 403, "fields": {"message": "str"}},
+    "albums_with_shared": {"status": 200, "list_of": {"id": "str", "albumName": "str"}, "album_owner": True},
 }
 
 TYPES = {"str": str, "int": int, "bool": bool}
@@ -95,6 +104,13 @@ def check(source: str, name: str, entry: dict, problems: list[str]) -> None:
                 if not isinstance(item, OBJECT) or not type_ok(item.get(field), kind):
                     problems.append(f"{where}: an item's {field} is {item.get(field)!r}, expected {kind}")
                     return
+        for field, value in spec.get("first", {}).items():
+            if body[0].get(field) != value:
+                problems.append(f"{where}: the first item's {field} is {body[0].get(field)!r}, expected {value!r}")
+        # ImmichClient tells the user's own albums from shared ones by the one albumUsers entry with this role.
+        if spec.get("album_owner") and any(
+                [type_ok(u["user"].get("id"), "str") for u in item.get("albumUsers", []) if u["role"] == "owner"] != [True] for item in body):
+            problems.append(f"{where}: an album does not have exactly one owner in albumUsers")
     if "columnar" in spec:
         if not isinstance(body, OBJECT):
             problems.append(f"{where}: expected a columnar object (struct of arrays)")
@@ -151,8 +167,14 @@ def serve(fake, denied: set[str], library_folder: Path | None = None, names: dic
     return f"http://127.0.0.1:{server.server_address[1]}/api", server
 
 
-def fetch(base: str, path: str, key: str = "test-key", headers: dict | None = None, raw: bool = False) -> dict:
-    request = urllib.request.Request(base + path, headers={"x-api-key": key, **(headers or {})})
+def fetch(base: str, path: str, key: str = "test-key", headers: dict | None = None, raw: bool = False,
+          method: str = "GET", send: bytes | dict | None = None) -> dict:
+    """One request and what the spec needs of its answer. A dict in `send` goes as JSON."""
+    headers = {"x-api-key": key, **(headers or {})}
+    if isinstance(send, dict):
+        send = json.dumps(send).encode()
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(base + path, data=send, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request) as response:
             status, content_type, content_range, data = response.status, response.headers.get("Content-Type", ""), response.headers.get("Content-Range"), response.read()
@@ -164,10 +186,31 @@ def fetch(base: str, path: str, key: str = "test-key", headers: dict | None = No
     return entry
 
 
+def album_uploads(base: str, denied_base: str) -> dict[str, dict]:
+    """The fake's answers to uploading into an album, in the order the recording made the requests."""
+    form = {"Content-Type": "multipart/form-data; boundary=contract"}
+    photo = (b'--contract\r\nContent-Disposition: form-data; name="assetData"; filename="UPLOAD.png"\r\n\r\n'
+             b"contract upload\r\n--contract--\r\n")
+    uploaded = fetch(base, "/assets", method="POST", send=photo, headers=form)
+    again = fetch(base, "/assets", method="POST", send=photo, headers=form)
+    album = fetch(base, "/albums", method="POST", send={"albumName": "Trips - Paris"})
+    members, ids = f"/albums/{album['body']['id']}/assets", {"ids": [uploaded["body"]["id"]]}
+    return {
+        "asset_upload": uploaded,
+        "asset_upload_duplicate": again,
+        "album_create": album,
+        "album_add_asset": fetch(base, members, method="PUT", send=ids),
+        "album_add_asset_again": fetch(base, members, method="PUT", send=ids),
+        "album_create_without_permission": fetch(denied_base, "/albums", method="POST", send={"albumName": "Refused"}),
+        "album_add_asset_without_permission": fetch(denied_base, members, method="PUT", send=ids),
+        "albums_with_shared": fetch(base, "/albums"),
+    }
+
+
 def fake_responses(fake, library_folder: Path | None = None, names: dict | None = None) -> dict[str, dict]:
     """The fake's answers to the same requests the recording made, with the fake's own ids."""
     base, server = serve(fake, set(), library_folder, names)
-    denied_base, denied_server = serve(fake, {"albums", "partners"}, library_folder, names)
+    denied_base, denied_server = serve(fake, {"albums", "partners", "album-uploads"}, library_folder, names)
     query = "size=MONTH&isTrashed=false&isArchived=false"
     try:
         buckets = fetch(base, f"/timeline/buckets?{query}")
@@ -189,6 +232,7 @@ def fake_responses(fake, library_folder: Path | None = None, names: dict | None 
             "users_me_bad_key": fetch(base, "/users/me", key="not-a-key"),
             "partners_without_permission": fetch(denied_base, "/partners?direction=shared-with"),
             "albums_without_permission": fetch(denied_base, "/albums"),
+            **album_uploads(base, denied_base),
         }
     finally:
         server.shutdown()

@@ -12,6 +12,7 @@
   "common.pins-progress": "Downloading {{done}} of {{total}} pinned photos…",
   "common.refresh": "Refresh",
   "common.try-again": "Try again",
+  "connection.album-uploads": "Add uploads to albums through the Upload Albums folder (also needs album.read and asset.upload)",
   "connection.albums": "Albums folders",
   "connection.api-key": "API key",
   "connection.api-key-placeholder": "Immich → Account Settings → API Keys",
@@ -116,5 +117,6 @@
   "status.syncing": "Syncing {{done}} of about {{total}}…",
   "status.up-to-date": "Up to date",
   "tray.exit": "Exit",
-  "tray.tooltip": "ImmichDrive: {{status}}"
+  "tray.tooltip": "ImmichDrive: {{status}}",
+  "upload.albums-read-me": "ADD PHOTOS TO AN IMMICH ALBUM\n\n1. Create a folder here and name it after the album, for example \"Summer Trip\".\n2. Put photos and videos in that folder.\n\nYou can also drop in a folder that already has photos in it.\n\nImmichDrive uploads the files, adds them to the album with that name, and then removes them and their folder from here. If you don't have an album with that name, ImmichDrive creates it. After the next sync, the photos also appear in the Albums folder.\n\n\nFOLDERS INSIDE FOLDERS\n\nThe folder names are joined to make the album name:\n\n    Trips\\Paris     goes to the album \"Trips - Paris\"\n    Trips\\London    goes to the album \"Trips - London\"\n    Trips           goes to the album \"Trips\"\n\n\nGOOD TO KNOW\n\n- Name the folder before you put photos in it, because uploading starts right away.\n- To add more photos later, create a folder with the same name again.\n- Only your own albums are used, not albums shared with you. The name must match exactly, including capital letters.\n- Photos placed directly in this folder, outside any folder, are uploaded without an album.\n\n\nIF FILES STAY HERE\n\nYour Immich API key needs these permissions:\n\n    {{permissions}}\n\nAdd them to your key in Immich under Account Settings → API Keys, then exit ImmichDrive and start it again. It tries the files that are still here again.\n\n\nImmichDrive writes this file, never uploads it, and puts it back if you delete it."
 }
