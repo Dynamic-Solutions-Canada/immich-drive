@@ -24,7 +24,7 @@ A listing-only Store submission made on 2026-11-16 (submission 11529215057024224
 | `shortDescription` | 270 characters | 157 (de-DE 208) |
 | `fullDescription` | 4,000 characters | 1,574 (fr-FR 1,955) |
 | `features` | Up to 20, each up to 200 characters | 13, longest 82 |
-| `keywords` | Up to 7, each up to 40 characters, 21 words combined | 7, longest 21 characters, 21 words (at the limit) |
+| `keywords` | Up to 7, each up to 30 characters, 21 words combined | 7, longest 21 characters, 21 words (at the limit) |
 | `screenshotCaptions` | One per screenshot, each up to 200 characters | 6, longest 88 |
 | Release notes ("What's new") | 1,500 characters | From `release-notes/` |
 
@@ -54,4 +54,4 @@ A listing-only Store submission made on 2026-11-16 (submission 11529215057024224
 ## Open questions before the next submission
 
 - **Screenshots:** the first is a generated hero in each locale (D-123): the headline and subline from `heroHeadline` and `heroSubline` on the brand card; its caption is the subline, and it claims only what the listing says (photos in File Explorer, thumbnails, download on open, your own server). The other five were recaptured on 2026-11-18 with synthetic data ([store-assets/README.md](../README.md)). The Store workflow uploads all six with their captions in every locale (step 4 there). The README set in `store-assets/web/screenshots/` was recaptured in the same session (LIST-8).
-- **Publishing:** the Store workflow pushes only the screenshot captions from this file, with the screenshots. The rest of the text goes in by hand, or with a listing-sync step added to `store-publish.yml` later (LIST-6).
+- **Publishing:** from the first release after 0.3.0, the Store workflow writes the short description, full description, features and keywords from this file into the draft, and the captions with the screenshots, then checks that the Store kept them (LIST-9). An edit made in Partner Center to those fields is replaced at the next release. The title is not written. To see what a release would change, run `gh workflow run store-publish.yml -f check_listing=true`; it compares this file with the published listing and changes nothing.

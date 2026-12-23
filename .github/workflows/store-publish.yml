@@ -44,6 +44,10 @@ on:
         description: 'Submission ID to report (status, pricing, publishing mode) without changing anything'
         type: string
         default: ''
+      check_listing:
+        description: "Show how listings.json differs from the published listing text, without changing anything"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -55,7 +59,7 @@ concurrency:
 
 jobs:
   publish:
-    uses: Dynamic-Solutions-Canada/winui-app-kit/.github/workflows/store-publish.yml@v5.0.1
+    uses: Dynamic-Solutions-Canada/winui-app-kit/.github/workflows/store-publish.yml@v5.1.0
     with:
       store_product_id: 9MWC6165N7DH
       # US $0.99 base price. The published submission reports Base, but the Store CLI needs Tier1012
@@ -79,4 +83,9 @@ jobs:
       # Every listing's screenshots come from store-assets: the hero for that locale first, then the
       # captured screenshots with that locale's captions (D-123). Logos are kept.
       screenshots: true
+      # Every listing's short description, full description, features and keywords come from
+      # store-assets/microsoft/listings.json, replacing any edit made in Partner Center (LIST-9). Run
+      # check_listing first to see what a release would change.
+      listing_text: true
+      check_listing: ${{ github.event_name == 'workflow_dispatch' && inputs.check_listing }}
     secrets: inherit
