@@ -207,16 +207,27 @@ Clear-Focus $window 1020 85
 Save-DesktopCapture '00-home-dark' $window
 
 Select-Page $window 'NavConnection'
-# End the window just below the permissions note, as in English. A shorter translation moves the
-# drive folder's header up, and at the usual height half of it would show at the bottom edge.
+# End the window just below the permissions note, or just above it when it does not fit. How tall the
+# list is depends on the language, and at a fixed height the drive folder's header, or half of the
+# note, would show at the bottom edge. The renderer's 1366 x 768 crop needs a 24-pixel margin, so 720
+# is the tallest window it takes; measure in a taller one, so the note is on screen.
+$maxHeight = Px 720
+Set-WindowCentered $window (Px 1100) (Px 780)
+Start-Sleep -Seconds 1
 $note = Find-ById $window 'NotNeededText'
 if (-not $note) { throw 'No NotNeededText on the Connection page' }
 $frame = Get-WindowFrame $window
-$height = [int]($note.Current.BoundingRectangle.Bottom - $frame.Y + (Px 9))
-if ($height -lt (Px 700)) {
-    Set-WindowCentered $window (Px 1100) $height
-    Start-Sleep -Seconds 1
+$noteBox = $note.Current.BoundingRectangle
+$height = [int]($noteBox.Bottom - $frame.Y + (Px 9))
+Write-Output "connection window: $height px of $maxHeight"
+if ($height -gt $maxHeight) {
+    # The list is too long for the note as well: end the window between the two.
+    $height = [int]($noteBox.Y - $frame.Y - (Px 4))
+    Write-Output "connection window: the note does not fit, so it ends above it at $height px"
+    if ($height -gt $maxHeight) { throw "The permission list does not fit: $height px of $maxHeight" }
 }
+Set-WindowCentered $window (Px 1100) $height
+Start-Sleep -Seconds 1
 Clear-Focus $window 1020 85
 Save-DesktopCapture '01-connection-dark' $window
 

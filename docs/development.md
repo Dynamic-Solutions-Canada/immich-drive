@@ -148,13 +148,33 @@ Maintainer decision (Nov 23, 2026): release 0.2.0 with these open items recorded
 
 Maintainer decision (Nov 30, 2026): release 0.2.1, a patch release, tested on Windows 11 only, and skip the Windows 10 22H2 run. The Windows 11 evidence is the localized Store capture run on Nov 26, 2026, on `windows-dev` (Windows 11, build 26200): a Release dev package of `main` as committed in aa3f7b6 (only docs have changed since) was installed and, in each of the seven listing languages, connected to the fake Immich server from the Connection page and showed Home with the settings navigation, Explorer thumbnails, the tray flyout and the library. The rest of the checklist above was not run for 0.2.1, and nothing was checked on Windows 10 22H2. The decision covers 0.2.1 only; later releases run the checks again.
 
+### 0.3.0 release candidate (checked 2026-12-22 and 2026-12-23)
+
+The checks cover what changed: the upload folders. Both ran dev-signed x64 packages in the windows-build-tools test VMs, connected to the fake Immich server.
+
+| Check | Windows 11 (`win11`, Dec 23, 0.3.0.1) | Windows 10 22H2 (`win10`, Dec 22, `main` at f308d43) |
+| --- | --- | --- |
+| A fresh install connects, and creates both upload folders and the instructions file | Pass | Part of the upload checks below |
+| Upload: a copied file, and a folder moved in from the same disk, upload at once and leave the folder | Pass | Upload checks passed |
+| Upload Albums: a nested folder goes to a new "Trips - Paris" album; an existing album is reused | Pass | Upload checks passed |
+| A new empty folder is still there after 20 seconds, and uploads once filled | Pass | Upload checks passed |
+| A leftover `desktop.ini` does not hold a folder back | Pass | Pass |
+| The rest of the drive refuses a new file | Pass | Not recorded |
+| Moving the drive with files waiting, including one in use | Not run | Pass |
+| Upgrade in place from a dev-signed build of the v0.2.1 tag with a connected drive: the key, settings, downloaded files and a file waiting in Upload are kept, and Upload Albums appears without reconnecting | Pass | Not run |
+| Connect, Home, Connection, Explorer thumbnails, tray flyout and the drive's folders in all seven languages (the Store captures) | Pass | Not run |
+
+Not run for 0.3.0 on either system: the Store-signed package itself, client certificates against a real proxy from the installed app (the portable harness covers the connection), and the rest of the checklist above.
+
+Maintainer decision (Dec 23, 2026): release 0.3.0 once the Windows 11 upgrade check passed, with the items above recorded as unverified. The decision covers 0.3.0 only; later releases run the checks again.
+
 **Windows 10 needs the October 2024 update or later.** .NET 9 and later turn on CET shadow stacks by default ([Microsoft: CET support](https://learn.microsoft.com/en-us/dotnet/core/compatibility/interop/9.0/cet-support)). On a Windows 10 build without Windows' CET fixes, the runtime stops at startup: the Event Log shows ".NET Runtime ... internal error ... exit code 0x80131506" in KERNELBASE, and a console app prints "Your Windows doesn't fully support CET. Please install all available Windows updates." This was reproduced on 2026-11-17 with build 19045.2965, for the current app, for the v0.1.50 release and for a plain .NET 10 console app. A .NET maintainer reads the same fatal error as CET support and points at "1904x.5007" as the lowest fixed version ([dotnet/runtime#121922](https://github.com/dotnet/runtime/issues/121922)); that number comes from a community measurement that ntdll `10.0.19041.5007` first shipped in KB5044273, October 8, 2024, OS build 19045.5011 ([dotnet/runtime#110920](https://github.com/dotnet/runtime/issues/110920#issuecomment-2939318863)). Microsoft confirms only that fully patched supported Windows works and does not list the revision; [KB5044273](https://support.microsoft.com/en-us/help/5044273) does not mention CET. So the manifest's `MinVersion` is `10.0.19045.5011`: Windows refuses the install on an older build with an "update Windows" message instead of the app failing silently. Opting out with `<CETCompat>false</CETCompat>` would run everywhere but drop CET hardening on every machine, Windows 11 included; it is used only for local diagnosis, never committed. Re-check the threshold if a user on 19045.5011 or later reports this crash.
 
 Windows 10 22H2 reached [end of standard support](https://learn.microsoft.com/en-us/windows/release-health/release-information) on October 14, 2025; ESU enrollment has separate terms. As checked on November 4, 2026, [.NET 10's supported OS list](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md) includes specific Windows 10 Enterprise/IoT versions but does not list 22H2. Enabling compatibility does not establish Microsoft-supported .NET operation on 22H2. Windows 10 Enterprise LTSC 2021 and IoT Enterprise LTSC 2021 use build 19044 and are excluded by this app's 19045 minimum, even though those editions have different servicing lifecycles. Supporting those editions would require a separate compatibility decision and validation.
 
 ## Build and install
 
-Source is authoritative in WSL. Use `npm run package:desktop:dev`, `npm run verify:desktop`, `npm run install:desktop` and `npm run package:desktop` from the repository root; the [shared Windows build tools](https://github.com/Dynamic-Solutions-Canada/windows-build-tools) document what each does, how the disposable Windows TEMP copy works, and the local build VM. Never build a D: checkout or point Windows tools at the WSL source, and never uninstall to get past an update error.
+The Linux checkout is the source. Use `npm run package:desktop:dev`, `npm run verify:desktop`, `npm run install:desktop` and `npm run package:desktop` from the repository root; the [shared Windows build tools](https://github.com/Dynamic-Solutions-Canada/windows-build-tools) document what each does, how the disposable Windows TEMP copy works, and the local build VM. Never build a separate Windows checkout or point Windows tools at the Linux source, and never uninstall to get past an update error.
 
 Specific to this app:
 

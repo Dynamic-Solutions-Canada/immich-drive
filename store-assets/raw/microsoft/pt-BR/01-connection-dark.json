@@ -6,9 +6,9 @@
     "scale":  200,
     "window":  {
                    "x":  820,
-                   "y":  332,
+                   "y":  316,
                    "width":  2200,
-                   "height":  1400
+                   "height":  1433
                },
     "workArea":  {
                      "x":  0,
@@ -23,5 +23,5 @@
     "wallpaper":  "img19.jpg",
     "effects":  true,
     "os":  "10.0.26200",
-    "capturedUtc":  "2026-11-27T15:30:08Z"
+    "capturedUtc":  "2026-12-24T15:30:01Z"
 }

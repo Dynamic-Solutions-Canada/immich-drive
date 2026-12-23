@@ -20,10 +20,4 @@ Goal: a tagged version whose notes-only GitHub release succeeds and whose Store 
 9. **Post-release (REL-9).** Update the promo catalog entry if this release changes what it says. Bump the `external/` submodules only when kit or promo code changed.
 10. **Update the website yourself, without being asked (REL-9, D-133).** In `/development/dynamic-solutions-website`, compare `immichdrive.php`, `privacy/immichdrive.php` and `images/immichdrive/` with this release: its notes, the listing's tagline and short description (`store-assets/microsoft/listings.json`), the Store screenshots, and anything the app now stores, sends or listens for (`docs/development.md`). Update whatever no longer matches, following that repo's `AGENTS.md` (`./dev/lint.sh`, the local preview, product names, policy URLs that never move), commit, push, and deploy as its "Deploying" section says, then check the live pages. A privacy change goes live before the Store submission is published in step 8; when it isn't yet, do this step before publishing.
 
-## Pending for the next release
-
-Do these in step 9 of the first release that includes them, then delete the item from this list in the same change.
-
-- **Client certificates (PR #2): privacy policy.** In the website repo's `privacy/immichdrive.php`, add this bullet to `handled` (approved Dec 1, 2026) and update `updated`: "Your client certificate, if your server requires one: it stays in the Windows certificate store, and the app saves only its thumbprint (a public fingerprint) in its settings and presents the certificate only to the server you entered."
-
 Report: the version and tag, both workflow results with links, the Store submission state, the post-release steps done, what changed on the website and its commit (or that nothing needed to), and anything the user must still check.

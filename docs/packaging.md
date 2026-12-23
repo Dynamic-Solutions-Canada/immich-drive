@@ -64,6 +64,6 @@ Unpackaged development builds compare the newest GitHub release (by version, `vX
 - Packaged AppData is redirected per-package; the app writes a breadcrumb to `C:\ProgramData\ImmichDrive\location.txt` (never redirected) so the out-of-process thumbnail extension can find `settings.json`, `index.db` and the protected API key file.
 - The Cloud Files sync root is registered at **runtime** (`StorageProviderSyncRootManager`), not by the installer.
 
-## Local WSL build and install
+## Local build and install
 
-Use `npm run package:desktop:dev`, `npm run verify:desktop`, `npm run install:desktop`, and `npm run package:desktop` from WSL. See the [shared Windows build tools](https://github.com/Dynamic-Solutions-Canada/windows-build-tools). Direct PowerShell packaging commands above describe release internals, not the local development entry point. Never uninstall to bypass a same-version error.
+Use `npm run package:desktop:dev`, `npm run verify:desktop`, `npm run install:desktop`, and `npm run package:desktop` from the Linux checkout. See the [shared Windows build tools](https://github.com/Dynamic-Solutions-Canada/windows-build-tools). Direct PowerShell packaging commands above describe release internals, not the local development entry point. Never uninstall to bypass a same-version error.
