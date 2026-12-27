@@ -93,6 +93,7 @@ The shared plumbing comes from winui-app-kit (`external/winui-app-kit`, pinned t
 - **Flyout:** `StatusFlyout` on the kit's `FlyoutController`.
 - **Windows and theme:** the settings window uses Mica, a custom title bar and a `NavigationView`; its icon and saved placement come from the kit's `WindowIcon` and `WindowChrome`, and every window follows the kit's `AppTheme`.
 - **Start at sign-in:** the kit's `StartupRegistration` over the manifest startup task.
+- **Restart after an update:** `MainWindow` calls `RegisterApplicationRestart("--silent")`, because a Store update closes the running app and Windows reopens only apps that registered. Windows skips the restart when the app had been running for less than 60 seconds, and may also use the registration after a crash or an update that restarts the PC.
 
 ## 8. When the server goes away
 

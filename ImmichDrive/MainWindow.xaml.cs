@@ -15,6 +15,7 @@ using WinUIAppKit.Settings;
 using WinUIAppKit.Startup;
 using WinUIAppKit.Tray;
 using WinUIAppKit.Windowing;
+using static WinUIAppKit.Interop.NativeMethods;
 
 namespace ImmichDrive;
 
@@ -76,6 +77,10 @@ public sealed partial class MainWindow : Window
 
         _host = new HostWindow(this, HostWindowTitle, ShowSettingsMessageName);
         _host.ShowRequested += ShowSettings;
+
+        // A Store update closes the running app, and Windows reopens only apps that asked for it. Without
+        // this the drive stays offline until the next sign-in. Silent, so it returns to the tray (TRAY-10).
+        RegisterApplicationRestart("--silent", 0);
 
         _flyout = new StatusFlyout();
 
