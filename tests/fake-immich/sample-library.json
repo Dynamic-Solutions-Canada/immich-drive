@@ -22,6 +22,8 @@
       "albums": [
         "Summer Trip"
       ],
+      "city": "Canazei",
+      "country": "Italy",
       "source": {
         "title": "Marmolada, Italy.jpg",
         "page": "https://commons.wikimedia.org/wiki/File:Marmolada,_Italy.jpg",
@@ -57,6 +59,8 @@
       "albums": [
         "Summer Trip"
       ],
+      "city": "Zermatt",
+      "country": "Switzerland",
       "source": {
         "title": "Matterhorn sunset 2016 (Unsplash).jpg",
         "page": "https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_(Unsplash).jpg",
@@ -157,6 +161,8 @@
       "albums": [
         "Summer Trip"
       ],
+      "city": "Matala",
+      "country": "Greece",
       "source": {
         "title": "Komos site baie Crète.jpg",
         "page": "https://commons.wikimedia.org/wiki/File:Komos_site_baie_Cr%C3%A8te.jpg",
@@ -171,6 +177,7 @@
       "file": "user-2050.jpg",
       "name": "IMG_2050.jpg",
       "created": "2026-08-10T16:45:00.000Z",
+      "country": "Taiwan",
       "source": {
         "title": "20190415 Yehliu geopark beach-2.jpg",
         "page": "https://commons.wikimedia.org/wiki/File:20190415_Yehliu_geopark_beach-2.jpg",
@@ -189,6 +196,8 @@
       "albums": [
         "Summer Trip"
       ],
+      "city": "Mykonos",
+      "country": "Greece",
       "source": {
         "title": "Harbour of Mykonos.JPG",
         "page": "https://commons.wikimedia.org/wiki/File:Harbour_of_Mykonos.JPG",
@@ -206,6 +215,8 @@
       "albums": [
         "Summer Trip"
       ],
+      "city": "Aegina",
+      "country": "Greece",
       "source": {
         "title": "Aegina harbour embankment.jpg",
         "page": "https://commons.wikimedia.org/wiki/File:Aegina_harbour_embankment.jpg",
@@ -234,6 +245,8 @@
       "file": "user-2054.jpg",
       "name": "IMG_2054.jpg",
       "created": "2026-08-16T08:41:00.000Z",
+      "city": "Reykjavík",
+      "country": "Iceland",
       "source": {
         "title": "Boats in Reykjavik's Old Harbour.JPG",
         "page": "https://commons.wikimedia.org/wiki/File:Boats_in_Reykjavik%27s_Old_Harbour.JPG",
@@ -269,6 +282,8 @@
       "albums": [
         "Summer Trip"
       ],
+      "city": "Juan Griego",
+      "country": "Venezuela",
       "source": {
         "title": "Juan Griego Sunset.jpg",
         "page": "https://commons.wikimedia.org/wiki/File:Juan_Griego_Sunset.jpg",
@@ -350,6 +365,8 @@
       "albums": [
         "Garden"
       ],
+      "city": "Tokyo",
+      "country": "Japan",
       "source": {
         "title": "White flowers in Tokyo.jpg",
         "page": "https://commons.wikimedia.org/wiki/File:White_flowers_in_Tokyo.jpg",
@@ -367,6 +384,8 @@
       "albums": [
         "Garden"
       ],
+      "city": "Tokyo",
+      "country": "Japan",
       "source": {
         "title": "White flowers in Tokyo 3.jpg",
         "page": "https://commons.wikimedia.org/wiki/File:White_flowers_in_Tokyo_3.jpg",
@@ -399,6 +418,8 @@
       "albums": [
         "Garden"
       ],
+      "city": "Portland",
+      "country": "United States of America",
       "source": {
         "title": "Sand and Stone Garden - Portland Japanese Garden - Portland, Oregon - DSC08222.jpg",
         "page": "https://commons.wikimedia.org/wiki/File:Sand_and_Stone_Garden_-_Portland_Japanese_Garden_-_Portland,_Oregon_-_DSC08222.jpg",
@@ -417,6 +438,8 @@
       "albums": [
         "Garden"
       ],
+      "city": "Portland",
+      "country": "United States of America",
       "source": {
         "title": "Pagoda lantern and stones- Portland Japanese Garden - Portland, Oregon - DSC08252.jpg",
         "page": "https://commons.wikimedia.org/wiki/File:Pagoda_lantern_and_stones-_Portland_Japanese_Garden_-_Portland,_Oregon_-_DSC08252.jpg",

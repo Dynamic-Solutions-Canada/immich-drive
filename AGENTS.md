@@ -16,11 +16,11 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 
 ## Behaviour
 
-- The drive is read-only except `Upload\` and `Upload Albums\`; see [docs/read-only.md](docs/read-only.md).
-- Status is passive: tray icon, tooltip and flyout only. No toast, balloon or sound, including when the server is unreachable; the app retries quietly on a backoff.
+- The drive is read-only except `Upload\`; see [docs/read-only.md](docs/read-only.md).
+- Status is passive: tray icon, tooltip and flyout only. No toast, balloon or sound, including when the server is unreachable; the app retries quietly on a backoff. A missing API key permission shows as a notice in the settings window and a text file in the folder it leaves empty.
 - The Immich API key is never written to `settings.json` or a log. It lives in `ApiKeyStore` and `ProtectedStore`, as described in ARCHITECTURE.md.
 - No build output is ever published: no MSIX on a GitHub release, no Actions artifact, no portable build. CI still builds the MSIX on every run as the packaging check; keep it. See [docs/packaging.md](docs/packaging.md).
-- Permanent identifiers never change, because installed copies and Windows depend on them: the Partner Center package identity, the startup task id `ImmichDriveAutoStart` and Run value `ImmichDrive`, the mutex `ImmichDrive.Instance`, the host title `ImmichDrive Host` and its `ImmichDrive_ShowSettings` message, the tray GUID in `MainWindow`, the data folder name `ImmichDrive`, the upload folder names in `UploadFolders`, the sync root id format and provider id, the thumbnail provider CLSID, and the protected store's file pattern and entropy in `CredentialStore`.
+- Permanent identifiers never change, because installed copies and Windows depend on them: the Partner Center package identity, the startup task id `ImmichDriveAutoStart` and Run value `ImmichDrive`, the mutex `ImmichDrive.Instance`, the host title `ImmichDrive Host` and its `ImmichDrive_ShowSettings` message, the tray GUID in `MainWindow`, the data folder name `ImmichDrive`, the folder names in `DriveFolders`, `FolderLayout` and `UploadFolders`, the values of `FolderOrganization`, the sync root id format and provider id, the thumbnail provider CLSID, and the protected store's file pattern and entropy in `CredentialStore`.
 
 ## Conventions and gotchas
 
@@ -59,7 +59,7 @@ Releases are tag-driven: a `v*` tag makes `build-msix.yml` create a notes-only G
 | [docs/cloud-files.md](docs/cloud-files.md) | Touching sync-root registration, placeholders, populate or hydration | `ImmichDrive/Classes/CloudFilter/**`, sync and populate services |
 | [docs/immich-api.md](docs/immich-api.md) | Calling or changing an Immich endpoint | `ImmichDrive/Services/ImmichClient.cs` |
 | [docs/thumbnails.md](docs/thumbnails.md) | Changing the thumbnail provider or a file it links | `ImmichDrive.ThumbnailProvider/**` |
-| [docs/read-only.md](docs/read-only.md) | Changing folder permissions or the upload flow | `DriveSecurity.cs`, `UploadService.cs`, `UploadFolders.cs`, `AlbumFiler.cs`, `UploadReadMe.cs` |
+| [docs/read-only.md](docs/read-only.md) | Changing folder permissions or the upload flow | `DriveSecurity.cs`, `UploadService.cs`, `UploadFolders.cs`, `AlbumFiler.cs`, `UploadReadMe.cs`, `PermissionNotes.cs` |
 | [docs/packaging.md](docs/packaging.md) | Changing the manifest, packaging script or release workflows | `ImmichDriveMSIX/**`, `.github/workflows/**` |
 | [docs/localization.md](docs/localization.md) | Adding or changing any user-facing text, or a language | `ImmichDrive/Localization/**`, `Classes/AppLanguages.cs` |
 | [store-assets/microsoft/listings.md](store-assets/microsoft/listings.md), [store-assets/README.md](store-assets/README.md) | Changing Store listing text, anything a listing claim depends on, or the screenshots | `store-assets/**` |
@@ -79,7 +79,7 @@ Releases are tag-driven: a `v*` tag makes `build-msix.yml` create a notes-only G
 | What changed | Update |
 | --- | --- |
 | A setting added, renamed or removed | `.agents/guides/user-settings.md` |
-| An Immich endpoint, parameter or permission | `docs/immich-api.md`, and the permission list on the Connection page and in `docs/api-key-permissions.md` |
+| An Immich endpoint, parameter or permission | `docs/immich-api.md`, `KeyPermissions`, and the permission list on the Connection page and in `docs/api-key-permissions.md` |
 | Placeholder layout, naming or populate behaviour | `docs/cloud-files.md`, `ARCHITECTURE.md` |
 | A file linked into the thumbnail provider | `docs/thumbnails.md`, the Architecture section above |
 | Where the app writes data, or the credential store | `ARCHITECTURE.md` |

@@ -29,10 +29,11 @@ Take a photo on your phone, let it sync to Immich, and then pick it straight fro
 ## Features
 
 - **On demand:** every photo and video appears as a normal file in Explorer but takes no disk space until you open it.
-- **Organized the way you think about it:** `2026-06 June` date folders, newest first, plus **Albums**, **Favorites** and **Partners** folders that mirror Immich and stay in sync.
+- **Organized the way you think about it:** your **Photos** by year and month, by month or by year, plus **Albums**, **Favorites** and **Partners** folders that mirror Immich and stay in sync.
+- **Explore:** folders for the people you've named in Immich, and for the countries and cities you've been to.
 - **Real thumbnails without downloading:** see your photos in Explorer before you open them, with nothing stored on disk.
 - **Upload folder:** drop files into `Upload` and ImmichDrive sends them to your Immich library.
-- **Upload to albums:** drop a folder into `Upload Albums` and its photos also go into the album with that name. Folders inside folders are joined, so `Trips\Paris` becomes "Trips - Paris".
+- **Upload to albums:** drop a folder into `Upload\Albums` and its photos also go into the album with that name. Folders inside folders are joined, so `Trips\Paris` becomes "Trips - Paris".
 - **Lives in the tray:** one tray icon shows whether the drive is online or syncing, and opens settings or refreshes the drive.
 - **Reconnects on its own:** if your server is unreachable, the tray icon shows it and ImmichDrive reconnects when the server is back. No pop-ups, no sounds.
 
@@ -75,7 +76,7 @@ Your API key is stored encrypted for your Windows account, never in plain text.
 
 ## Languages
 
-Available in English, Spanish, French, German, Simplified Chinese, Brazilian Portuguese and Japanese. ImmichDrive follows Windows' language unless you pick one in Settings. The folders it creates in File Explorer (Albums, Favorites, Partners, Upload, Upload Albums and the month folders) keep their English names in every language. Translations are machine-generated.
+Available in English, Spanish, French, German, Simplified Chinese, Brazilian Portuguese and Japanese. ImmichDrive follows Windows' language unless you pick one in Settings. The folders it creates in File Explorer (Photos, Albums, Favorites, Explore, Partners, Upload and the month folders) keep their English names in every language. Translations are machine-generated.
 
 ## Developers
 

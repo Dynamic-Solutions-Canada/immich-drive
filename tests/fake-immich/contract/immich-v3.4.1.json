@@ -12,19 +12,19 @@
       "status": 200,
       "content_type": "application/json; charset=utf-8",
       "body": {
-        "id": "20995245-fdfd-4fe9-9940-e6f5cf716639",
+        "id": "e0201500-cb65-481d-b31b-e4ef195cdaf3",
         "email": "admin@example.invalid",
         "name": "Contract Admin",
         "profileImagePath": "",
         "avatarColor": "red",
-        "profileChangedAt": "2026-12-21T22:25:01.801Z",
-        "clusterGroupId": "732f1657-ec39-4753-acc9-7e1953a5722c",
+        "profileChangedAt": "2026-12-28T22:54:00.751Z",
+        "clusterGroupId": "2747c19b-903a-4c63-a9cc-e6111d9cd153",
         "storageLabel": "admin",
         "shouldChangePassword": true,
         "isAdmin": true,
-        "createdAt": "2026-12-21T22:25:01.801Z",
+        "createdAt": "2026-12-28T22:54:00.751Z",
         "deletedAt": null,
-        "updatedAt": "2026-12-21T22:25:02.145Z",
+        "updatedAt": "2026-12-28T22:54:01.095Z",
         "oauthId": "",
         "quotaSizeInBytes": null,
         "quotaUsageInBytes": 5800,
@@ -58,9 +58,9 @@
           null
         ],
         "id": [
-          "6715d105-cae8-4bd9-beac-150618762f92",
-          "d0b37708-3c49-4532-a466-7c943bc3ff43",
-          "e7d9e048-09e5-489a-96e2-1fc58ef1fae1"
+          "0564e7ff-f267-42dd-89cc-fddf1edebb3a",
+          "17b74e78-875a-4d1b-ba9c-e83038bbafaa",
+          "a1b6a735-14c1-43f0-bd06-393f88c66de8"
         ],
         "visibility": [
           "timeline",
@@ -98,14 +98,14 @@
           0
         ],
         "createdAt": [
-          "2026-12-21T22:25:02.14228",
-          "2026-12-21T22:25:02.115591",
-          "2026-12-21T22:25:02.063943"
+          "2026-12-28T22:54:01.091074",
+          "2026-12-28T22:54:01.055256",
+          "2026-12-28T22:54:01.015776"
         ],
         "ownerId": [
-          "20995245-fdfd-4fe9-9940-e6f5cf716639",
-          "20995245-fdfd-4fe9-9940-e6f5cf716639",
-          "20995245-fdfd-4fe9-9940-e6f5cf716639"
+          "e0201500-cb65-481d-b31b-e4ef195cdaf3",
+          "e0201500-cb65-481d-b31b-e4ef195cdaf3",
+          "e0201500-cb65-481d-b31b-e4ef195cdaf3"
         ],
         "projectionType": [
           null,
@@ -156,18 +156,18 @@
       "content_type": "application/json; charset=utf-8",
       "body": [
         {
-          "id": "9be4807e-d75a-48f8-952b-ca026e4889ba",
+          "id": "2d22e519-f54c-4e65-9714-b9f7caef633d",
           "email": "partner@example.invalid",
           "name": "Contract Partner",
           "profileImagePath": "",
           "avatarColor": "green",
-          "profileChangedAt": "2026-12-21T22:25:01.943688+00:00",
+          "profileChangedAt": "2026-12-28T22:54:00.90228+00:00",
           "inTimeline": false
         }
       ]
     },
     "timeline_buckets_partner": {
-      "path": "/timeline/buckets?size=MONTH&isTrashed=false&isArchived=false&userId=9be4807e-d75a-48f8-952b-ca026e4889ba",
+      "path": "/timeline/buckets?size=MONTH&isTrashed=false&isArchived=false&userId=2d22e519-f54c-4e65-9714-b9f7caef633d",
       "status": 200,
       "content_type": "application/json; charset=utf-8",
       "body": [
@@ -185,19 +185,19 @@
         {
           "albumName": "Contract Album",
           "description": "",
-          "albumThumbnailAssetId": "e7d9e048-09e5-489a-96e2-1fc58ef1fae1",
-          "createdAt": "2026-12-21T22:25:02.188Z",
-          "updatedAt": "2026-12-21T22:25:02.188Z",
-          "id": "63d9ab40-e6f5-47f3-a59c-73cb4710d840",
+          "albumThumbnailAssetId": "a1b6a735-14c1-43f0-bd06-393f88c66de8",
+          "createdAt": "2026-12-28T22:54:01.156Z",
+          "updatedAt": "2026-12-28T22:54:01.156Z",
+          "id": "c87bd08b-027a-4445-abf9-eeaa4c60da62",
           "albumUsers": [
             {
               "user": {
-                "id": "20995245-fdfd-4fe9-9940-e6f5cf716639",
+                "id": "e0201500-cb65-481d-b31b-e4ef195cdaf3",
                 "email": "admin@example.invalid",
                 "name": "Contract Admin",
                 "profileImagePath": "",
                 "avatarColor": "red",
-                "profileChangedAt": "2026-12-21T22:25:01.801681+00:00"
+                "profileChangedAt": "2026-12-28T22:54:00.751856+00:00"
               },
               "role": "owner"
             }
@@ -209,12 +209,12 @@
           "assetCount": 2,
           "isActivityEnabled": true,
           "order": "desc",
-          "lastModifiedAssetTimestamp": "2026-12-21T22:25:12.460Z"
+          "lastModifiedAssetTimestamp": "2026-12-28T22:54:08.510Z"
         }
       ]
     },
     "timeline_buckets_album": {
-      "path": "/timeline/buckets?size=MONTH&albumId=63d9ab40-e6f5-47f3-a59c-73cb4710d840",
+      "path": "/timeline/buckets?size=MONTH&albumId=c87bd08b-027a-4445-abf9-eeaa4c60da62",
       "status": 200,
       "content_type": "application/json; charset=utf-8",
       "body": [
@@ -229,7 +229,7 @@
       ]
     },
     "timeline_bucket_album": {
-      "path": "/timeline/bucket?size=MONTH&albumId=63d9ab40-e6f5-47f3-a59c-73cb4710d840&timeBucket=2026-10-01",
+      "path": "/timeline/bucket?size=MONTH&albumId=c87bd08b-027a-4445-abf9-eeaa4c60da62&timeBucket=2026-10-01",
       "status": 200,
       "content_type": "application/json; charset=utf-8",
       "body": {
@@ -237,7 +237,7 @@
           null
         ],
         "id": [
-          "e7d9e048-09e5-489a-96e2-1fc58ef1fae1"
+          "a1b6a735-14c1-43f0-bd06-393f88c66de8"
         ],
         "visibility": [
           "timeline"
@@ -261,10 +261,10 @@
           0
         ],
         "createdAt": [
-          "2026-12-21T22:25:02.063943"
+          "2026-12-28T22:54:01.015776"
         ],
         "ownerId": [
-          "20995245-fdfd-4fe9-9940-e6f5cf716639"
+          "e0201500-cb65-481d-b31b-e4ef195cdaf3"
         ],
         "projectionType": [
           null
@@ -286,32 +286,142 @@
         ]
       }
     },
-    "asset": {
-      "path": "/assets/a7b6278a-b14e-4be6-b65d-6971f83d1608",
+    "people": {
+      "path": "/people?page=1&size=1000&withHidden=false",
       "status": 200,
       "content_type": "application/json; charset=utf-8",
       "body": {
-        "id": "a7b6278a-b14e-4be6-b65d-6971f83d1608",
-        "createdAt": "2026-12-21T22:25:02.028Z",
-        "ownerId": "20995245-fdfd-4fe9-9940-e6f5cf716639",
+        "people": [
+          {
+            "id": "8a87eeec-1d16-44d7-8e14-69e73c8c98a8",
+            "name": "Contract Person",
+            "birthDate": null,
+            "thumbnailPath": "/data/thumbs/e0201500-cb65-481d-b31b-e4ef195cdaf3/8a/87/8a87eeec-1d16-44d7-8e14-69e73c8c98a8.jpeg",
+            "isHidden": false,
+            "isFavorite": false,
+            "updatedAt": "2026-12-28T22:54:01.48936+00:00",
+            "otherPeople": [],
+            "sharedBy": [],
+            "sharedWith": []
+          }
+        ],
+        "hasNextPage": false,
+        "total": 1,
+        "hidden": 0
+      }
+    },
+    "timeline_buckets_person": {
+      "path": "/timeline/buckets?size=MONTH&isTrashed=false&visibility=timeline&personId=8a87eeec-1d16-44d7-8e14-69e73c8c98a8",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "body": [
+        {
+          "timeBucket": "2026-09-01",
+          "count": 2
+        }
+      ]
+    },
+    "timeline_bucket_person": {
+      "path": "/timeline/bucket?size=MONTH&isTrashed=false&visibility=timeline&personId=8a87eeec-1d16-44d7-8e14-69e73c8c98a8&timeBucket=2026-09-01",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "body": {
+        "duration": [
+          null,
+          null
+        ],
+        "id": [
+          "0f9f8d15-8097-4ec4-b4a1-7dd50a2c1822",
+          "5fbf75dd-e3a0-430f-a7d0-6ca61e9a2299"
+        ],
+        "visibility": [
+          "timeline",
+          "timeline"
+        ],
+        "isFavorite": [
+          false,
+          true
+        ],
+        "isImage": [
+          true,
+          true
+        ],
+        "isTrashed": [
+          false,
+          false
+        ],
+        "livePhotoVideoId": [
+          null,
+          null
+        ],
+        "fileCreatedAt": [
+          "2026-09-12T10:00:00",
+          "2026-09-10T10:00:00"
+        ],
+        "localOffsetHours": [
+          0,
+          0
+        ],
+        "createdAt": [
+          "2026-12-28T22:54:01.035098",
+          "2026-12-28T22:54:00.98452"
+        ],
+        "ownerId": [
+          "e0201500-cb65-481d-b31b-e4ef195cdaf3",
+          "e0201500-cb65-481d-b31b-e4ef195cdaf3"
+        ],
+        "projectionType": [
+          null,
+          null
+        ],
+        "ratio": [
+          1.333,
+          1.333
+        ],
+        "status": [
+          "active",
+          "active"
+        ],
+        "thumbhash": [
+          "m+UBBYCIh4iHd3ePeHiIe3iIj4cH",
+          "VUQBBYCHh4h4eIdwiIeHhHiIgHf4"
+        ],
+        "city": [
+          null,
+          "Toronto"
+        ],
+        "country": [
+          null,
+          "Canada"
+        ]
+      }
+    },
+    "asset": {
+      "path": "/assets/5fbf75dd-e3a0-430f-a7d0-6ca61e9a2299",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "body": {
+        "id": "5fbf75dd-e3a0-430f-a7d0-6ca61e9a2299",
+        "createdAt": "2026-12-28T22:54:00.984Z",
+        "ownerId": "e0201500-cb65-481d-b31b-e4ef195cdaf3",
         "owner": {
-          "id": "20995245-fdfd-4fe9-9940-e6f5cf716639",
+          "id": "e0201500-cb65-481d-b31b-e4ef195cdaf3",
           "email": "admin@example.invalid",
           "name": "Contract Admin",
           "profileImagePath": "",
           "avatarColor": "red",
-          "profileChangedAt": "2026-12-21T22:25:01.801681+00:00"
+          "profileChangedAt": "2026-12-28T22:54:00.751856+00:00"
         },
         "libraryId": null,
         "type": "IMAGE",
-        "originalPath": "/data/upload/20995245-fdfd-4fe9-9940-e6f5cf716639/69/d1/69d10aaf-e4f9-4afa-a14e-682fceb3f74e.png",
+        "originalPath": "/data/upload/e0201500-cb65-481d-b31b-e4ef195cdaf3/cb/7e/cb7e5e82-465e-4641-adda-fd185cea39da.png",
         "originalFileName": "IMG_00.png",
         "originalMimeType": "image/png",
         "thumbhash": "VUQBBYCHh4h4eIdwiIeHhHiIgHf4",
         "fileCreatedAt": "2026-09-10T10:00:00.000Z",
         "fileModifiedAt": "2026-09-10T10:00:00.000Z",
         "localDateTime": "2026-09-10T10:00:00.000Z",
-        "updatedAt": "2026-12-21T22:25:12.400Z",
+        "updatedAt": "2026-12-28T22:54:08.510Z",
         "isFavorite": true,
         "isArchived": false,
         "isTrashed": false,
@@ -326,24 +436,37 @@
           "orientation": null,
           "dateTimeOriginal": "2026-09-10T10:00:00+00:00",
           "modifyDate": "2026-09-10T10:00:00+00:00",
-          "timeZone": null,
+          "timeZone": "America/Toronto",
           "lensModel": null,
           "fNumber": null,
           "focalLength": null,
           "iso": null,
           "exposureTime": null,
-          "latitude": null,
-          "longitude": null,
-          "city": null,
-          "state": null,
-          "country": null,
+          "latitude": 43.6532,
+          "longitude": -79.3832,
+          "city": "Toronto",
+          "state": "Ontario",
+          "country": "Canada",
           "description": "",
           "projectionType": null,
           "rating": null
         },
         "livePhotoVideoId": null,
         "tags": [],
-        "people": [],
+        "people": [
+          {
+            "id": "8a87eeec-1d16-44d7-8e14-69e73c8c98a8",
+            "name": "Contract Person",
+            "birthDate": null,
+            "thumbnailPath": "/data/thumbs/e0201500-cb65-481d-b31b-e4ef195cdaf3/8a/87/8a87eeec-1d16-44d7-8e14-69e73c8c98a8.jpeg",
+            "isHidden": false,
+            "isFavorite": false,
+            "updatedAt": "2026-12-28T22:54:01.48936+00:00",
+            "otherPeople": [],
+            "sharedBy": [],
+            "sharedWith": []
+          }
+        ],
         "checksum": "rOtBVZFH44OH/ImDVp/UINfwL8E=",
         "stack": null,
         "isOffline": false,
@@ -356,14 +479,14 @@
       }
     },
     "asset_thumbnail": {
-      "path": "/assets/a7b6278a-b14e-4be6-b65d-6971f83d1608/thumbnail?size=preview",
+      "path": "/assets/5fbf75dd-e3a0-430f-a7d0-6ca61e9a2299/thumbnail?size=preview",
       "status": 200,
       "content_type": "image/jpeg",
       "bytes": 1613,
       "content_range": null
     },
     "asset_original_range": {
-      "path": "/assets/a7b6278a-b14e-4be6-b65d-6971f83d1608/original",
+      "path": "/assets/5fbf75dd-e3a0-430f-a7d0-6ca61e9a2299/original",
       "status": 206,
       "content_type": "image/png",
       "bytes": 100,
@@ -393,12 +516,28 @@
         "message": "Missing required permission: album.read"
       }
     },
+    "people_without_permission": {
+      "path": "/people?page=1&size=1000&withHidden=false",
+      "status": 403,
+      "content_type": "application/json; charset=utf-8",
+      "body": {
+        "message": "Missing required permission: person.read"
+      }
+    },
+    "asset_upload_without_permission": {
+      "path": "/assets",
+      "status": 403,
+      "content_type": "application/json; charset=utf-8",
+      "body": {
+        "message": "Missing required permission: asset.upload"
+      }
+    },
     "asset_upload": {
       "path": "/assets",
       "status": 201,
       "content_type": "application/json; charset=utf-8",
       "body": {
-        "id": "7692ab70-3c39-4922-ad35-d4e1339e0023",
+        "id": "51b0b1e3-6d8a-44dc-9b45-4a9ad5f7ad12",
         "status": "created"
       }
     },
@@ -408,7 +547,7 @@
       "content_type": "application/json; charset=utf-8",
       "body": {
         "status": "duplicate",
-        "id": "7692ab70-3c39-4922-ad35-d4e1339e0023"
+        "id": "51b0b1e3-6d8a-44dc-9b45-4a9ad5f7ad12"
       }
     },
     "album_create": {
@@ -419,18 +558,18 @@
         "albumName": "Trips - Paris",
         "description": "",
         "albumThumbnailAssetId": null,
-        "createdAt": "2026-12-21T22:25:14.357Z",
-        "updatedAt": "2026-12-21T22:25:14.357Z",
-        "id": "946c0ae1-ba9b-42c5-86ff-bc6e794b0108",
+        "createdAt": "2026-12-28T22:54:09.479Z",
+        "updatedAt": "2026-12-28T22:54:09.479Z",
+        "id": "667e02b8-7807-401a-9855-923e56fc5dfe",
         "albumUsers": [
           {
             "user": {
-              "id": "20995245-fdfd-4fe9-9940-e6f5cf716639",
+              "id": "e0201500-cb65-481d-b31b-e4ef195cdaf3",
               "email": "admin@example.invalid",
               "name": "Contract Admin",
               "profileImagePath": "",
               "avatarColor": "red",
-              "profileChangedAt": "2026-12-21T22:25:01.801681+00:00"
+              "profileChangedAt": "2026-12-28T22:54:00.751856+00:00"
             },
             "role": "owner"
           }
@@ -443,23 +582,23 @@
       }
     },
     "album_add_asset": {
-      "path": "/albums/946c0ae1-ba9b-42c5-86ff-bc6e794b0108/assets",
+      "path": "/albums/667e02b8-7807-401a-9855-923e56fc5dfe/assets",
       "status": 200,
       "content_type": "application/json; charset=utf-8",
       "body": [
         {
-          "id": "7692ab70-3c39-4922-ad35-d4e1339e0023",
+          "id": "51b0b1e3-6d8a-44dc-9b45-4a9ad5f7ad12",
           "success": true
         }
       ]
     },
     "album_add_asset_again": {
-      "path": "/albums/946c0ae1-ba9b-42c5-86ff-bc6e794b0108/assets",
+      "path": "/albums/667e02b8-7807-401a-9855-923e56fc5dfe/assets",
       "status": 200,
       "content_type": "application/json; charset=utf-8",
       "body": [
         {
-          "id": "7692ab70-3c39-4922-ad35-d4e1339e0023",
+          "id": "51b0b1e3-6d8a-44dc-9b45-4a9ad5f7ad12",
           "success": false,
           "error": "duplicate"
         }
@@ -474,7 +613,7 @@
       }
     },
     "album_add_asset_without_permission": {
-      "path": "/albums/946c0ae1-ba9b-42c5-86ff-bc6e794b0108/assets",
+      "path": "/albums/667e02b8-7807-401a-9855-923e56fc5dfe/assets",
       "status": 403,
       "content_type": "application/json; charset=utf-8",
       "body": {
@@ -490,29 +629,29 @@
           "albumName": "Shared Album",
           "description": "",
           "albumThumbnailAssetId": null,
-          "createdAt": "2026-12-21T22:25:14.384Z",
-          "updatedAt": "2026-12-21T22:25:14.384Z",
-          "id": "6497912f-7681-439c-826f-bcd829892fcf",
+          "createdAt": "2026-12-28T22:54:09.513Z",
+          "updatedAt": "2026-12-28T22:54:09.513Z",
+          "id": "cfa9be6d-6bb0-432e-885a-d627aac064e8",
           "albumUsers": [
             {
               "user": {
-                "id": "9be4807e-d75a-48f8-952b-ca026e4889ba",
+                "id": "2d22e519-f54c-4e65-9714-b9f7caef633d",
                 "email": "partner@example.invalid",
                 "name": "Contract Partner",
                 "profileImagePath": "",
                 "avatarColor": "green",
-                "profileChangedAt": "2026-12-21T22:25:01.943688+00:00"
+                "profileChangedAt": "2026-12-28T22:54:00.90228+00:00"
               },
               "role": "owner"
             },
             {
               "user": {
-                "id": "20995245-fdfd-4fe9-9940-e6f5cf716639",
+                "id": "e0201500-cb65-481d-b31b-e4ef195cdaf3",
                 "email": "admin@example.invalid",
                 "name": "Contract Admin",
                 "profileImagePath": "",
                 "avatarColor": "red",
-                "profileChangedAt": "2026-12-21T22:25:01.801681+00:00"
+                "profileChangedAt": "2026-12-28T22:54:00.751856+00:00"
               },
               "role": "editor"
             }
@@ -526,19 +665,19 @@
         {
           "albumName": "Trips - Paris",
           "description": "",
-          "albumThumbnailAssetId": "7692ab70-3c39-4922-ad35-d4e1339e0023",
-          "createdAt": "2026-12-21T22:25:14.357Z",
-          "updatedAt": "2026-12-21T22:25:14.370Z",
-          "id": "946c0ae1-ba9b-42c5-86ff-bc6e794b0108",
+          "albumThumbnailAssetId": "51b0b1e3-6d8a-44dc-9b45-4a9ad5f7ad12",
+          "createdAt": "2026-12-28T22:54:09.479Z",
+          "updatedAt": "2026-12-28T22:54:09.491Z",
+          "id": "667e02b8-7807-401a-9855-923e56fc5dfe",
           "albumUsers": [
             {
               "user": {
-                "id": "20995245-fdfd-4fe9-9940-e6f5cf716639",
+                "id": "e0201500-cb65-481d-b31b-e4ef195cdaf3",
                 "email": "admin@example.invalid",
                 "name": "Contract Admin",
                 "profileImagePath": "",
                 "avatarColor": "red",
-                "profileChangedAt": "2026-12-21T22:25:01.801681+00:00"
+                "profileChangedAt": "2026-12-28T22:54:00.751856+00:00"
               },
               "role": "owner"
             }
@@ -550,24 +689,24 @@
           "assetCount": 1,
           "isActivityEnabled": true,
           "order": "desc",
-          "lastModifiedAssetTimestamp": "2026-12-21T22:25:14.388Z"
+          "lastModifiedAssetTimestamp": "2026-12-28T22:54:09.495Z"
         },
         {
           "albumName": "Contract Album",
           "description": "",
-          "albumThumbnailAssetId": "e7d9e048-09e5-489a-96e2-1fc58ef1fae1",
-          "createdAt": "2026-12-21T22:25:02.188Z",
-          "updatedAt": "2026-12-21T22:25:02.188Z",
-          "id": "63d9ab40-e6f5-47f3-a59c-73cb4710d840",
+          "albumThumbnailAssetId": "a1b6a735-14c1-43f0-bd06-393f88c66de8",
+          "createdAt": "2026-12-28T22:54:01.156Z",
+          "updatedAt": "2026-12-28T22:54:01.156Z",
+          "id": "c87bd08b-027a-4445-abf9-eeaa4c60da62",
           "albumUsers": [
             {
               "user": {
-                "id": "20995245-fdfd-4fe9-9940-e6f5cf716639",
+                "id": "e0201500-cb65-481d-b31b-e4ef195cdaf3",
                 "email": "admin@example.invalid",
                 "name": "Contract Admin",
                 "profileImagePath": "",
                 "avatarColor": "red",
-                "profileChangedAt": "2026-12-21T22:25:01.801681+00:00"
+                "profileChangedAt": "2026-12-28T22:54:00.751856+00:00"
               },
               "role": "owner"
             }
@@ -579,7 +718,7 @@
           "assetCount": 2,
           "isActivityEnabled": true,
           "order": "desc",
-          "lastModifiedAssetTimestamp": "2026-12-21T22:25:12.460Z"
+          "lastModifiedAssetTimestamp": "2026-12-28T22:54:08.510Z"
         }
       ]
     }

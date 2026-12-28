@@ -18,6 +18,10 @@ The gotchas this app has hit and the helpers to use instead of writing a new cop
 
 ## Shared helpers (do not duplicate)
 
+- **Files and folders in the drive:** `DriveTree` creates, moves, renames and removes them and keeps the index in step; `DateFolders` and `ExploreFolders` decide what goes where. Never touch the drive's files beside it.
+- **Folder names:** `DriveFolders` for the standing folders, `FolderLayout` for date folders, `UploadFolders` for `Upload`.
+- **A text file the app writes in the drive:** `DriveTextFile`, which keeps it in sync and in the user's language.
+- **A drive path in a log:** `DriveFolders.ForLog`, which leaves out the names of people, places, albums and partners (LOG-6).
 - For tray, flyout, window, theme, startup, single-instance, update and settings-file plumbing, use the kit; never re-add an app copy.
 - For replacing a file atomically, use the kit's `AtomicFile`.
 - For any credential, use the store from `CredentialStore.Create`; for the API key specifically, `ApiKeyStore`.

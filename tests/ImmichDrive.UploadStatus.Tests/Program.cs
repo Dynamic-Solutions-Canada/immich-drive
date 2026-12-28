@@ -7,7 +7,7 @@ using ImmichDrive.Services;
 var root = Path.Combine(Path.GetTempPath(), "ImmichDrive-upload-status-" + Guid.NewGuid());
 Directory.CreateDirectory(root);
 var client = new ImmichClient();
-using var service = new UploadService(client, root);
+using var service = new UploadService(client, root, new AlbumFiler());
 var flags = BindingFlags.Instance | BindingFlags.NonPublic;
 void Refresh() => typeof(UploadService).GetMethod("RefreshFolderSyncState", flags)!.Invoke(service, null);
 void Enqueue(string path) => typeof(UploadService).GetMethod("Enqueue", flags)!.Invoke(service, [path]);
@@ -78,7 +78,7 @@ try
     Check(CloudFolderState.Last == false, "enumeration failure never reports complete");
 
     Directory.CreateDirectory(root);
-    using var watched = new UploadService(client, root);
+    using var watched = new UploadService(client, root, new AlbumFiler());
     watched.Start();
     Check(CloudFolderState.Last == true, "startup reports an existing empty folder complete");
     File.WriteAllText(file, "photo");
@@ -105,7 +105,7 @@ namespace ImmichDrive.Services
         public Func<string, Task<string?>> Upload = _ => Task.FromResult<string?>("asset");
         public Task<string?> UploadAssetAsync(string path) => Upload(path);
     }
-    /// <summary>Never used here: this harness watches the plain Upload folder.</summary>
+    /// <summary>Never asked for an album: this harness puts nothing in the Albums folder.</summary>
     public sealed class AlbumFiler
     {
         public bool Refused => false;

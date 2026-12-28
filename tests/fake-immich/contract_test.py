@@ -39,8 +39,12 @@ SPEC: dict[str, dict] = {
     "timeline_buckets_favorite": {"status": 200, "list_of": {"timeBucket": "month", "count": "int"}},
     "timeline_buckets_partner": {"status": 200, "list_of": {"timeBucket": "month", "count": "int"}},
     "timeline_buckets_album": {"status": 200, "list_of": {"timeBucket": "month", "count": "int"}},
-    "timeline_bucket": {"status": 200, "columnar": {"id": "str", "fileCreatedAt": "str", "isImage": "bool", "duration": "str?"}},
+    "timeline_bucket": {"status": 200, "columnar": {"id": "str", "fileCreatedAt": "str", "isImage": "bool", "duration": "str?",
+                                                    "city": "str?", "country": "str?", "visibility": "str"}},
     "timeline_bucket_album": {"status": 200, "columnar": {"id": "str", "fileCreatedAt": "str", "isImage": "bool", "duration": "str?"}},
+    "timeline_buckets_person": {"status": 200, "list_of": {"timeBucket": "month", "count": "int"}},
+    "timeline_bucket_person": {"status": 200, "columnar": {"id": "str", "fileCreatedAt": "str", "isImage": "bool", "duration": "str?"}},
+    "people": {"status": 200, "fields": {"hasNextPage": "bool"}, "list_in": ("people", {"id": "str", "name": "str", "isHidden": "bool"})},
     "partners": {"status": 200, "list_of": {"id": "str", "name": "str", "email": "str"}},
     "albums": {"status": 200, "list_of": {"id": "str", "albumName": "str", "assetCount": "int"}, "album_owner": True},
     "asset": {"status": 200, "fields": {"id": "str", "originalFileName": "str", "type": "str", "fileCreatedAt": "str"},
@@ -50,6 +54,8 @@ SPEC: dict[str, dict] = {
     "users_me_bad_key": {"status": 401, "fields": {"message": "str"}},
     "partners_without_permission": {"status": 403, "fields": {"message": "str"}},
     "albums_without_permission": {"status": 403, "fields": {"message": "str"}},
+    "people_without_permission": {"status": 403, "fields": {"message": "str"}},
+    "asset_upload_without_permission": {"status": 403, "fields": {"message": "str"}},
     "asset_upload": {"status": 201, "fields": {"id": "str", "status": "str"}},
     "asset_upload_duplicate": {"status": 200, "fields": {"id": "str", "status": "str"}},
     "album_create": {"status": 201, "fields": {"id": "str", "albumName": "str"}},
@@ -95,6 +101,16 @@ def check(source: str, name: str, entry: dict, problems: list[str]) -> None:
         for field, kind in spec.get("exif", {}).items():
             if not isinstance(exif, OBJECT) or not type_ok(exif.get(field), kind):
                 problems.append(f"{where}: exifInfo.{field} missing or not {kind}")
+    if "list_in" in spec:
+        key, item_fields = spec["list_in"]
+        items = body.get(key)
+        if not isinstance(items, list) or not items:
+            problems.append(f"{where}: {key} is not a non-empty array")
+            return
+        for item in items:
+            for field, kind in item_fields.items():
+                if not type_ok(item.get(field), kind):
+                    problems.append(f"{where}: {key}[].{field} is {item.get(field)!r}, expected {kind}")
     if "list_of" in spec:
         if not isinstance(body, list) or not body:
             problems.append(f"{where}: expected a non-empty array")
@@ -141,7 +157,8 @@ def write_sample_library(folder: Path) -> None:
     The bytes are not real JPEGs; the contract covers response shapes, not image decoding.
     """
     assets = [
-        {"file": "a.jpg", "name": "IMG_0001.jpg", "created": "2026-10-03T09:15:00.000Z", "favorite": True, "albums": ["Trip"]},
+        {"file": "a.jpg", "name": "IMG_0001.jpg", "created": "2026-10-03T09:15:00.000Z", "favorite": True, "albums": ["Trip"],
+         "people": ["Sample Person"], "city": "Toronto", "country": "Canada"},
         {"file": "b.jpg", "name": "IMG_0002.jpg", "created": "2026-09-20T17:40:00.000Z", "albums": ["Trip"]},
         {"file": "c.jpg", "name": "IMG_0003.jpg", "created": "2026-10-11T12:00:00.000Z", "owner": "partner"},
     ]
@@ -151,6 +168,7 @@ def write_sample_library(folder: Path) -> None:
         "user": {"name": "Sample User", "email": "sample.user@example.invalid"},
         "partner": {"name": "Sample Partner", "email": "sample.partner@example.invalid"},
         "albums": ["Trip"],
+        "people": ["Sample Person"],
         "assets": assets,
     }
     (folder / "library.json").write_text(json.dumps(library), encoding="utf-8")
@@ -210,11 +228,14 @@ def album_uploads(base: str, denied_base: str) -> dict[str, dict]:
 def fake_responses(fake, library_folder: Path | None = None, names: dict | None = None) -> dict[str, dict]:
     """The fake's answers to the same requests the recording made, with the fake's own ids."""
     base, server = serve(fake, set(), library_folder, names)
-    denied_base, denied_server = serve(fake, {"albums", "partners", "album-uploads"}, library_folder, names)
+    denied_base, denied_server = serve(fake, {"albums", "partners", "people", "uploads", "album-uploads"}, library_folder, names)
     query = "size=MONTH&isTrashed=false&isArchived=false"
     try:
         buckets = fetch(base, f"/timeline/buckets?{query}")
         month = buckets["body"][0]["timeBucket"]
+        person_query = "size=MONTH&isTrashed=false&visibility=timeline&personId=person-0001"
+        person_buckets = fetch(base, f"/timeline/buckets?{person_query}")
+        refused_form = {"Content-Type": "multipart/form-data; boundary=contract"}
         album_buckets = fetch(base, f"/timeline/buckets?size=MONTH&albumId={fake.ALBUM_ID}")
         return {
             "users_me": fetch(base, "/users/me"),
@@ -222,6 +243,11 @@ def fake_responses(fake, library_folder: Path | None = None, names: dict | None 
             "timeline_bucket": fetch(base, f"/timeline/bucket?{query}&timeBucket={month}"),
             "timeline_buckets_favorite": fetch(base, f"/timeline/buckets?{query}&isFavorite=true"),
             "timeline_buckets_partner": fetch(base, f"/timeline/buckets?{query}&userId={fake.PARTNER_ID}"),
+            "timeline_buckets_person": person_buckets,
+            "timeline_bucket_person": fetch(base, f"/timeline/bucket?{person_query}&timeBucket={person_buckets['body'][0]['timeBucket']}"),
+            "people": fetch(base, "/people?page=1&size=1000&withHidden=false"),
+            "people_without_permission": fetch(denied_base, "/people?page=1&size=1000&withHidden=false"),
+            "asset_upload_without_permission": fetch(denied_base, "/assets", method="POST", send=b"--contract--\r\n", headers=refused_form),
             "partners": fetch(base, "/partners?direction=shared-with"),
             "albums": fetch(base, "/albums"),
             "timeline_buckets_album": album_buckets,

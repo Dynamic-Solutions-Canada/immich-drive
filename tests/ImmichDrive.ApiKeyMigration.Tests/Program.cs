@@ -40,6 +40,7 @@ internal static class Program
         Run("settings store keeps the key while the protected store refuses it", SettingsStoreCarriesPendingKey);
         Run("settings store drops the key once it is safely stored", SettingsStoreDropsKeyAfterSave);
         Run("version 1 migration moves window placement and keeps the key", MigrationToVersion1);
+        Run("version 2 migration keeps month folders for existing drives only", MigrationToVersion2);
 
         Console.WriteLine(_failures == 0 ? "ApiKeyMigration: PASS" : $"ApiKeyMigration: FAIL ({_failures})");
         return _failures == 0 ? 0 : 1;
@@ -316,7 +317,7 @@ internal static class Program
         LaunchLikeTheApp(box);
 
         Check(ImmichDrive.Services.ApiKeyMigration.ReadLegacyKey(box.SettingsPath) == Key, "key still in settings.json after the store rewrote it");
-        Check(box.SettingsInt("SchemaVersion") == 1, "file upgraded to version 1");
+        Check(box.SettingsInt("SchemaVersion") == 2, "file upgraded to version 2");
 
         // Next launch, the store works again: the key moves and leaves settings.json.
         box.Protector.FailProtect = false;
@@ -354,6 +355,20 @@ internal static class Program
         Check(root["SettingsWindowPlacement"]?["Y"]?.GetValue<int>() == 20, "placement y");
         Check(!root.ContainsKey("SettingsWindowX") && !root.ContainsKey("Startup"), "old fields removed");
         Check(root["ApiKey"]?.GetValue<string>() == "k", "legacy key kept for the key migration");
+    }
+
+    private static void MigrationToVersion2(Sandbox box)
+    {
+        static int? Organization(string json)
+        {
+            var root = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+            ImmichDrive.Classes.Settings.SettingsMigrations.Steps[1](root);
+            return root["FolderOrganization"]?.GetValue<int>();
+        }
+
+        Check(Organization("""{"LayoutVersion":4,"ServerUrl":"https://photos.example.com"}""") == 1, "an existing drive keeps month folders");
+        Check(Organization("""{"LayoutVersion":0}""") == null, "a drive that was never filled gets the default");
+        Check(Organization("{}") == null, "a new install gets the default");
     }
 
     // ── Fixtures ─────────────────────────────────────────────────────

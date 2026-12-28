@@ -22,6 +22,35 @@
                 </StackPanel>
             </Border>
 
+            <!-- How the drive's folders are arranged. Changing the date folders asks first; see the code. -->
+            <TextBlock l10n:Localize.Text="settings.folders" Style="{StaticResource SectionHeaderStyle}" />
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <!-- In the order of FolderOrganization -->
+                    <ComboBox x:Name="OrganizeCombo" l10n:Localize.Header="settings.folders-organize" MinWidth="220"
+                              SelectionChanged="Folders_Changed">
+                        <ComboBoxItem l10n:Localize.Content="settings.folders-year-month" />
+                        <ComboBoxItem l10n:Localize.Content="settings.folders-month" />
+                        <ComboBoxItem l10n:Localize.Content="settings.folders-year" />
+                    </ComboBox>
+                    <ToggleSwitch x:Name="MonthNamesSwitch" l10n:Localize.Header="settings.month-names"
+                                  l10n:Localize.OnContent="kit.settings.on" l10n:Localize.OffContent="kit.settings.off"
+                                  Toggled="Folders_Changed" />
+                    <StackPanel Spacing="4">
+                        <TextBlock x:Name="FolderExample" TextWrapping="Wrap" />
+                        <TextBlock l10n:Localize.Text="settings.folders-desc" Style="{StaticResource CaptionTextBlockStyle}"
+                                   TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <ToggleSwitch x:Name="ExploreSwitch" l10n:Localize.Header="settings.explore"
+                                      l10n:Localize.OnContent="kit.settings.on" l10n:Localize.OffContent="kit.settings.off"
+                                      Toggled="ExploreSwitch_Toggled" />
+                        <TextBlock l10n:Localize.Text="settings.explore-desc" Style="{StaticResource CaptionTextBlockStyle}"
+                                   TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- The kit's Reset settings row (CONF-4), in its own card; this app's reset keeps the drive -->
             <Border Style="{StaticResource CardBorderStyle}">
                 <kitc:ResetSetting x:Name="ResetRow" />

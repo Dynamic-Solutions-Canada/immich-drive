@@ -31,13 +31,17 @@
 | `LastSyncUtc` | Timestamp of the last successful timeline populate. |
 | `LayoutVersion` | On-disk layout/naming revision; a bump triggers a one-time clean rebuild. |
 | `RegisteredVersion` | App version the sync root was last registered with; a change re-registers to refresh the icon. |
+| `FolderOrganization` | How the date folders in `Photos` and `Partners` are arranged: 0 = year then month (default), 1 = month, 2 = year. An unknown value becomes the default. Schema step 2 sets 1 for a drive that already existed. |
+| `ShowMonthNames` | Adds the month's English name to those folders (default true). |
+| `ShowExplore` | Whether the drive has an `Explore` folder (default true). |
+| `DismissedPermissions` | The missing permissions the user has closed the notice about, comma-separated. Closing it adds to them, so it returns only for others. |
 | `AppTheme` | 0 = system, 1 = light, 2 = dark (the kit's `AppThemeChoice`); its side-effect applies it to every window. |
 | `Language` | The interface language picked in Settings (an identity such as `fr-CA`), or null to follow Windows (LOC-4); the kit's language row applies it. |
 | `LastKnownVersion` | For update/"what's new" detection. |
 | `SettingsWindowPlacement` | The settings window's last normal size and position (kit `WindowPlacement`), or null to centre it. |
 | `PendingLegacyApiKey` | Written as `ApiKey`, and only while the protected store refuses the key during the one-time migration; null and omitted otherwise. Never set it anywhere else. |
 
-**Reset settings** (CONF-4, `SettingsManager.ResetSettings`) keeps the current file as `settings.json.<UTC time>.reset` and resets the user's preferences: `AppTheme`, `Language` and `SettingsWindowPlacement`. The drive's state carries over: `ServerUrl`, `ClientCertificateThumbprint`, `Connected`, `SyncRootPath`, `LastSyncUtc`, `LayoutVersion`, `RegisteredVersion` and `LastKnownVersion`, because clearing them would leave the sync root registered at a folder the app no longer knows and force a full rebuild; Disconnect on the Connection page is how a user drops the drive. The API key (protected store) and Start with Windows (Windows' state) are never touched. A new preference resets by default; a new piece of drive state must be added to the carried-over list. That list is a maintenance trap: if `settings.json` is ever split, drive state belongs in its own store, so Reset never needs to know about it.
+**Reset settings** (CONF-4, `SettingsManager.ResetSettings`) keeps the current file as `settings.json.<UTC time>.reset` and resets the user's preferences: `AppTheme`, `Language` and `SettingsWindowPlacement`. The drive's state carries over: `ServerUrl`, `ClientCertificateThumbprint`, `Connected`, `SyncRootPath`, `LastSyncUtc`, `LayoutVersion`, `FolderOrganization`, `ShowMonthNames`, `ShowExplore`, `RegisteredVersion` and `LastKnownVersion`, because clearing them would leave the sync root registered at a folder the app no longer knows and force a full rebuild; Disconnect on the Connection page is how a user drops the drive. The API key (protected store) and Start with Windows (Windows' state) are never touched. A new preference resets by default; a new piece of drive state must be added to the carried-over list. That list is a maintenance trap: if `settings.json` is ever split, drive state belongs in its own store, so Reset never needs to know about it.
 
 The drive is always read-only; there is no `ReadOnlyDrive` setting. There is no `Recent\` folder and no `RecentDays` setting.
 

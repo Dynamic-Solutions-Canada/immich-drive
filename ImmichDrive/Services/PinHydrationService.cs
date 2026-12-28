@@ -12,8 +12,8 @@ namespace ImmichDrive.Services;
 public sealed class PinHydrationService : IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private const FileAttributes Pinned = (FileAttributes)0x00080000; // FILE_ATTRIBUTE_PINNED
-    private const FileAttributes Unpinned = (FileAttributes)0x00100000; // FILE_ATTRIBUTE_UNPINNED
+    private const FileAttributes Pinned = PinState.Pinned;
+    private const FileAttributes Unpinned = PinState.Unpinned;
     private const FileAttributes RecallOnDataAccess = (FileAttributes)0x00400000;
     private readonly string _root;
     private readonly Func<bool> _canHydrate;
@@ -411,40 +411,7 @@ public sealed class PinHydrationService : IDisposable
     }
 
     /// <summary>A pinned parent folder also requests its descendants be kept locally.</summary>
-    private bool IsPinned(string path, FileAttributes attributes)
-    {
-        if ((attributes & Unpinned) != 0)
-        {
-            return false;
-        }
-
-        if ((attributes & Pinned) != 0)
-        {
-            return true;
-        }
-
-        for (string? parent = Path.GetDirectoryName(path);
-             parent != null && parent.StartsWith(_root, StringComparison.OrdinalIgnoreCase);
-             parent = Path.GetDirectoryName(parent))
-        {
-            FileAttributes parentAttributes = File.GetAttributes(parent);
-            if ((parentAttributes & Unpinned) != 0)
-            {
-                return false;
-            }
-
-            if ((parentAttributes & Pinned) != 0)
-            {
-                return true;
-            }
-
-            if (parent.Equals(_root, StringComparison.OrdinalIgnoreCase))
-            {
-                break;
-            }
-        }
-        return false;
-    }
+    private bool IsPinned(string path, FileAttributes attributes) => PinState.IsPinned(_root, path, attributes);
 
     /// <summary>Include descendants when Explorer pins a folder rather than individual photos.</summary>
     private void QueuePinnedFolder(string folder)

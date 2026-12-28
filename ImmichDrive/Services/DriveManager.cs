@@ -35,7 +35,11 @@ public sealed class DriveManager
 
     private DriveManager() => UiText.Changed += OnLanguageChanged;
 
-    /// <summary>Bump when the on-disk folder/file naming scheme changes (forces a clean rebuild).</summary>
+    /// <summary>
+    /// Bump only when existing files can't be carried over (forces a clean rebuild, which drops
+    /// downloaded copies and pins). Moving the date folders doesn't need it: <see cref="DateFolders"/>
+    /// finds them under their old names.
+    /// </summary>
     private const int CurrentLayoutVersion = 4;
 
     private ImmichClient? _client;
@@ -54,9 +58,14 @@ public sealed class DriveManager
     private static readonly TimeSpan FastInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan SlowInterval = TimeSpan.FromMinutes(15);
     private readonly SemaphoreSlim _populateLock = new(1, 1);
+
+    // People take several requests each, so they refresh hourly, on the slow timer. The minute less
+    // keeps the fourth tick from landing just short of the hour.
+    private static readonly TimeSpan PeopleInterval = TimeSpan.FromMinutes(59);
+    private DateTimeOffset _peopleDueUtc;
     private Timer? _fastTimer;
     private Timer? _slowTimer;
-    private readonly List<UploadService> _uploads = [];
+    private UploadService? _upload;
     private PinHydrationService? _pins;
     private LocalizedMessage? _populateIssue;
 
@@ -72,6 +81,8 @@ public sealed class DriveManager
     /// <summary>The areas Immich has refused on this connection, so each is logged once.</summary>
     private readonly HashSet<string> _refusedAreas = [];
 
+    private readonly KeyPermissions _permissions = new();
+
     public DriveStatus Status { get; private set; } = DriveStatus.Disconnected;
     /// <summary>The detail behind <see cref="Status"/>, rendered in the current language when shown.</summary>
     public LocalizedMessage? StatusDetail { get; private set; }
@@ -82,6 +93,12 @@ public sealed class DriveManager
     public LocalizedMessage? SyncIssue => _populateIssue ?? (_pins?.HasFailures == true
         ? new LocalizedMessage("drive.pin-issue")
         : null);
+
+    /// <summary>
+    /// The permissions the API key turned out to lack on this connection, for the notice that says how
+    /// to add them. Changes raise <see cref="StatusChanged"/>.
+    /// </summary>
+    internal IReadOnlyList<KeyPermissions.Need> MissingPermissions => _permissions.Missing;
 
     /// <summary>When the server last answered us, or <see cref="DateTimeOffset.MinValue"/> if it never has
     /// this session. Shown in the flyout while offline so "how stale is this?" has an answer.</summary>
@@ -151,7 +168,7 @@ public sealed class DriveManager
             _provider?.Disconnect();
             _provider?.Dispose();
             _provider = null;
-            StopUploads();
+            StopUpload();
             _pins?.Dispose();
             _pins = null;
 
@@ -170,6 +187,8 @@ public sealed class DriveManager
             {
                 _refusedAreas.Clear();   // a new connection may have a key with other permissions
             }
+
+            _permissions.Clear();
 
             _client = new ImmichClient(s.ServerUrl, apiKey, clientCertificateThumbprint: thumbprint)
             {
@@ -265,6 +284,7 @@ public sealed class DriveManager
             // Populate in the background; the drive is usable as buckets land (newest first).
             _populateCts?.Cancel();
             _populateCts = new CancellationTokenSource();
+            _peopleDueUtc = default;
             _ = RunPopulate(newestOnly: false, skipIfBusy: false, _populateCts.Token);
 
             StartAutoRefresh();
@@ -476,56 +496,47 @@ public sealed class DriveManager
     };
 
     /// <summary>
-    /// Creates the writable upload folders and starts watching them. ACL work runs off the connect
+    /// Creates the writable upload folder and starts watching it. ACL work runs off the connect
     /// path (icacls over the tree takes a few seconds); the folder icon and the read-only ACE are set
     /// earlier, before the first sync.
     /// </summary>
     private void SetUpSecurityAndUpload(string syncRoot)
     {
         string uploadDir = Path.Combine(syncRoot, UploadFolders.Upload);
-        string albumsUploadDir = Path.Combine(syncRoot, UploadFolders.UploadAlbums);
 
         _ = Task.Run(() =>
         {
             try
             {
                 // The folder icon and the read-only ACE are set before the first sync (ConnectAsync).
-                DriveSecurity.EnsureUploadWritable(uploadDir);  // the upload folders stay writable
-                DriveSecurity.EnsureUploadWritable(albumsUploadDir);
-                UploadReadMe.Write(albumsUploadDir);            // needs the folder writable
+                DriveSecurity.EnsureUploadWritable(uploadDir);   // the upload folder stays writable
+                UploadReadMe.Write(uploadDir);                   // needs the folder writable
+                UploadFolders.MoveLegacyAlbums(syncRoot);
             }
             catch (Exception ex) { Logger.Warn(ex, "Security setup failed"); }
         });
 
-        StopUploads();
-        _uploads.Add(new UploadService(_client!, uploadDir));
-        _uploads.Add(new UploadService(_client!, albumsUploadDir, new AlbumFiler(_client!)));
-        foreach (var upload in _uploads)
-        {
-            upload.Start();
-        }
+        StopUpload();
+        _upload = new UploadService(_client!, uploadDir, new AlbumFiler(_client!));
+        _upload.Start();
     }
 
-    /// <summary>Stops watching the upload folders. Files still in them stay there until the next connect.</summary>
-    private void StopUploads()
+    /// <summary>Stops watching the upload folder. Files still in it stay there until the next connect.</summary>
+    private void StopUpload()
     {
-        foreach (var upload in _uploads)
-        {
-            upload.Dispose();
-        }
-
-        _uploads.Clear();
+        _upload?.Dispose();
+        _upload = null;
     }
 
     /// <summary>Rewrites the upload instructions after a language change, when the drive has them.</summary>
     private void OnLanguageChanged()
     {
-        if (_uploads.Count == 0)
+        if (_upload == null)
         {
             return;   // written in the current language at the next connect
         }
 
-        string folder = Path.Combine(SettingsManager.Current.EffectiveSyncRootPath, UploadFolders.UploadAlbums);
+        string folder = Path.Combine(SettingsManager.Current.EffectiveSyncRootPath, UploadFolders.Upload);
         _ = Task.Run(() => UploadReadMe.Write(folder));
     }
 
@@ -575,13 +586,17 @@ public sealed class DriveManager
 
         try
         {
-            var pop = new PlaceholderPopulator(_client, _index, SettingsManager.Current.EffectiveSyncRootPath, _migrationCache);
+            var pop = new PlaceholderPopulator(_client, _index, SettingsManager.Current.EffectiveSyncRootPath,
+                ChosenContents(), _migrationCache);
             if (newestOnly)
             {
                 await pop.PopulateNewestAsync(ct);
             }
             else
             {
+                // Nothing watches 0.3.0's albums folder, so whatever is left in it is picked up here.
+                await Task.Run(() => UploadFolders.MoveLegacyAlbums(SettingsManager.Current.EffectiveSyncRootPath), ct);
+
                 IsPopulating = true;
                 _populateIssue = null;
                 Progress = default;
@@ -591,8 +606,16 @@ public sealed class DriveManager
                     Progress = p;
                     StatusChanged?.Invoke();
                 });
-                var result = await pop.PopulateAsync(progress, ct);
+                _permissions.ExpectSync();
+                var started = DateTimeOffset.UtcNow;
+                var result = await pop.PopulateAsync(includePeople: started >= _peopleDueUtc, progress, ct);
                 ct.ThrowIfCancellationRequested();
+                PermissionNotes.Update(SettingsManager.Current.EffectiveSyncRootPath, _permissions.Missing);
+                if (result.PeopleDone)
+                {
+                    _peopleDueUtc = started + PeopleInterval;
+                }
+
                 Progress = (result.Processed, result.Processed);
                 if (result.Failures > 0)
                 {
@@ -640,6 +663,13 @@ public sealed class DriveManager
         }
     }
 
+    /// <summary>What the Folders settings say the drive should hold.</summary>
+    private static DriveContents ChosenContents()
+    {
+        var settings = SettingsManager.Current;
+        return new DriveContents(new FolderLayout(settings.FolderOrganization, settings.ShowMonthNames), settings.ShowExplore);
+    }
+
     /// <summary>
     /// True when the server refused the API key itself (401): it was revoked or mistyped. Repeating the
     /// request can't fix that. A 403 is different: the key lacks one area's permission, so that area
@@ -649,12 +679,18 @@ public sealed class DriveManager
         ex.StatusCode == System.Net.HttpStatusCode.Unauthorized;
 
     /// <summary>
-    /// Immich answered one area (albums, partners, the timeline) with an error, usually a 403 for a
+    /// Immich answered one area (albums, partners, people, the timeline) with an error, usually a 403 for a
     /// permission the key lacks. Logs it once per area per connection; the area stays empty and the
     /// rest of the drive keeps syncing.
     /// </summary>
     private void NoteAreaRefused(string area, int status)
     {
+        if (status == (int)System.Net.HttpStatusCode.Forbidden)
+        {
+            _permissions.Refuse(area);
+            StatusChanged?.Invoke();
+        }
+
         bool first;
         lock (_refusedAreas)
         {
@@ -692,7 +728,11 @@ public sealed class DriveManager
         public void Report(T value) => report(value);
     }
 
-    /// <summary>Re-runs full population against the server (e.g. tray "Refresh").</summary>
+    /// <summary>
+    /// Re-runs full population against the server: the user's Refresh, or a change to the Folders
+    /// settings, which the pass applies by moving what is already there. When the drive isn't online,
+    /// the pass that follows reconnecting does it instead.
+    /// </summary>
     public void Refresh()
     {
         if (Status != DriveStatus.Online)
@@ -702,6 +742,7 @@ public sealed class DriveManager
 
         _populateCts?.Cancel();
         _populateCts = new CancellationTokenSource();
+        _peopleDueUtc = default;
         _ = RunPopulate(newestOnly: false, skipIfBusy: false, _populateCts.Token);
     }
 
@@ -768,12 +809,9 @@ public sealed class DriveManager
                 // tree (no need for a slow recursive icacls grant). Then salvage pending uploads before the
                 // folder moves out from under their paths.
                 DriveSecurity.RemoveReadOnly(oldRoot);
-                // The new upload folders must be writable first: the new drive's read-only ACE may
+                // The new upload folder must be writable first: the new drive's read-only ACE may
                 // already apply.
-                foreach (string name in UploadFolders.All)
-                {
-                    DriveSecurity.EnsureUploadWritable(Path.Combine(newRoot, name));
-                }
+                DriveSecurity.EnsureUploadWritable(Path.Combine(newRoot, UploadFolders.Upload));
 
                 if (!UploadFolders.MovePendingFiles(oldRoot, newRoot))
                 {
@@ -976,7 +1014,7 @@ public sealed class DriveManager
         StopWatchdog();
         _fastTimer?.Dispose(); _fastTimer = null;
         _slowTimer?.Dispose(); _slowTimer = null;
-        StopUploads();
+        StopUpload();
         _pins?.Dispose(); _pins = null;
         if (!string.IsNullOrWhiteSpace(SettingsManager.Current.ServerUrl))
         {
@@ -986,6 +1024,7 @@ public sealed class DriveManager
         _populateCts?.Cancel();
         IsPopulating = false;
         _populateIssue = null;
+        _permissions.Clear();   // what the key lacks says nothing once it isn't used
         _provider?.Disconnect();
         _provider = null;
         if (!string.IsNullOrWhiteSpace(SettingsManager.Current.ServerUrl))

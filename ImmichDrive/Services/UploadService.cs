@@ -5,10 +5,10 @@ using System.Threading;
 namespace ImmichDrive.Services;
 
 /// <summary>
-/// Watches one of the writable upload folders (<see cref="UploadFolders"/>). Any file dropped there is
-/// uploaded to Immich, added to the album its folder names when the folder files into albums, and
+/// Watches the writable <c>Upload</c> folder (<see cref="UploadFolders"/>). Any file dropped there is
+/// uploaded to Immich, added to the album its folder names when it is in <c>Upload\Albums</c>, and
 /// then deleted locally; it reappears in its date/album folders on the next sync (its "final
-/// destination"). These folders are the only places the user can add to the otherwise read-only drive.
+/// destination"). This folder is the only place the user can add to the otherwise read-only drive.
 /// </summary>
 public sealed class UploadService : IDisposable
 {
@@ -16,14 +16,15 @@ public sealed class UploadService : IDisposable
 
     private readonly ImmichClient _client;
     private readonly string _uploadDir;
-    private readonly AlbumFiler? _albums;
+    private readonly AlbumFiler _albums;
     private readonly ConcurrentDictionary<string, byte> _pending = new(StringComparer.OrdinalIgnoreCase);
     private FileSystemWatcher? _watcher;
     private Timer? _timer;
     private int _busy;
     private int _folderChangeVersion;
-    private int _reportedFolderVersion = -1;
-    private bool? _reportedInSync;
+
+    /// <summary>The state last shown for each folder with a badge, and the contents version it was for.</summary>
+    private readonly Dictionary<string, (bool InSync, int Version)> _reported = [];
     private long _lastChange;
 
     /// <summary>Folders an upload has emptied. Only the pass holding <see cref="_busy"/> touches it.</summary>
@@ -37,8 +38,8 @@ public sealed class UploadService : IDisposable
 
     /// <param name="client">The connected Immich client.</param>
     /// <param name="uploadDir">The folder to watch, at any depth.</param>
-    /// <param name="albums">Files each upload in the album its folder names; null to ignore folders.</param>
-    public UploadService(ImmichClient client, string uploadDir, AlbumFiler? albums = null)
+    /// <param name="albums">Files the uploads from <c>Albums</c> in the album their folder names.</param>
+    public UploadService(ImmichClient client, string uploadDir, AlbumFiler albums)
     {
         _client = client;
         _uploadDir = uploadDir;
@@ -47,7 +48,11 @@ public sealed class UploadService : IDisposable
 
     public void Start()
     {
-        Directory.CreateDirectory(_uploadDir);
+        foreach (string name in UploadFolders.Standing)
+        {
+            Directory.CreateDirectory(Path.Combine(_uploadDir, name));
+        }
+
         RemoveLeftoverFolders();
 
         _watcher = new FileSystemWatcher(_uploadDir)
@@ -136,7 +141,7 @@ public sealed class UploadService : IDisposable
         {
             // Report pending before a potentially slow upload starts.
             RefreshFolderSyncState();
-            _albums?.StartBatch();
+            _albums.StartBatch();
             foreach (var path in _pending.Keys.ToList())
             {
                 if (!File.Exists(path)) { _pending.TryRemove(path, out _); continue; }
@@ -170,14 +175,14 @@ public sealed class UploadService : IDisposable
     }
 
     /// <summary>
-    /// Uploads one file and, in the albums folder, adds it to the album its folder names. True only
-    /// when both are done, so the local file, whose folder is the only record of the album, stays
-    /// until then. Trying again is safe: Immich answers a file it already has with the same asset.
+    /// Uploads one file and, when it is in the albums folder, adds it to the album its folder names.
+    /// True only when both are done, so the local file, whose folder is the only record of the album,
+    /// stays until then. Trying again is safe: Immich answers a file it already has with the same asset.
     /// </summary>
     private async Task<bool> SendAsync(string path)
     {
-        string? albumName = _albums == null ? null : UploadFolders.AlbumNameFor(_uploadDir, path);
-        if (albumName != null && _albums!.Refused)
+        string? albumName = UploadFolders.AlbumNameFor(_uploadDir, path);
+        if (albumName != null && _albums.Refused)
         {
             return false;   // the key can't file into albums, so don't send the whole file for nothing
         }
@@ -188,7 +193,24 @@ public sealed class UploadService : IDisposable
             return false;
         }
 
-        return albumName == null || await _albums!.AddAsync(assetId, albumName);
+        return albumName == null || await _albums.AddAsync(assetId, albumName);
+    }
+
+    /// <summary>
+    /// Shows whether everything is uploaded, on the folders inside first and then on the upload folder
+    /// itself. A folder that isn't there (the user removed it while the app was closed) is skipped.
+    /// </summary>
+    private void RefreshFolderSyncState()
+    {
+        foreach (string folder in UploadFolders.Standing.Select(name => Path.Combine(_uploadDir, name)))
+        {
+            if (Directory.Exists(folder))
+            {
+                ReportSyncState(folder);
+            }
+        }
+
+        ReportSyncState(_uploadDir);
     }
 
     /// <summary>
@@ -196,13 +218,13 @@ public sealed class UploadService : IDisposable
     /// upload, unfinished copy, or failed local deletion must keep the folder pending. Successful
     /// reports are cached until contents change; failed state updates are retried on the next tick.
     /// </summary>
-    private void RefreshFolderSyncState()
+    private void ReportSyncState(string folder)
     {
         int version = Volatile.Read(ref _folderChangeVersion);
         bool inSync;
         try
         {
-            inSync = !UploadFolders.PendingFiles(_uploadDir).Any();
+            inSync = !UploadFolders.PendingFiles(folder).Any();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -216,15 +238,14 @@ public sealed class UploadService : IDisposable
             inSync = false;
         }
 
-        if (_reportedInSync == inSync && _reportedFolderVersion == version)
+        if (_reported.TryGetValue(folder, out var last) && last == (inSync, version))
         {
             return;
         }
 
-        if (CloudFolderState.SetInSync(_uploadDir, inSync))
+        if (CloudFolderState.SetInSync(folder, inSync))
         {
-            _reportedInSync = inSync;
-            _reportedFolderVersion = version;
+            _reported[folder] = (inSync, version);
         }
     }
 
@@ -286,9 +307,17 @@ public sealed class UploadService : IDisposable
         }
     }
 
-    /// <summary>True when the folder is gone afterwards; false when it still holds something or can't be removed.</summary>
-    private static bool TryRemoveIfEmpty(string folder)
+    /// <summary>
+    /// True when the folder is gone afterwards; false when it still holds something, can't be removed, or
+    /// is one that always stays.
+    /// </summary>
+    private bool TryRemoveIfEmpty(string folder)
     {
+        if (UploadFolders.IsStanding(_uploadDir, folder))
+        {
+            return false;
+        }
+
         try
         {
             if (Directory.Exists(folder))

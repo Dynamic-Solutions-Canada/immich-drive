@@ -39,6 +39,10 @@ internal static partial class CloudFolderState
     public static bool SetInSync(string path, bool inSync) =>
         SetInSync(new DirectoryInfo(path), inSync, CfApi.CF_CONVERT_FLAGS.CF_CONVERT_FLAG_NONE);
 
+    /// <summary>Marks an online-only file in sync again after the app moved it to another folder.</summary>
+    public static bool MarkFileInSync(string path) =>
+        SetInSync(new FileInfo(path), true, CfApi.CF_CONVERT_FLAGS.CF_CONVERT_FLAG_NONE);
+
     /// <summary>
     /// Marks a file the app wrote itself as in sync. Explorer shows a folder as pending while anything
     /// in it is an ordinary file. The file always keeps its content on disk ("Free up space" is

@@ -7,7 +7,7 @@
 # the app as a user would, and writes the raw captures with their sidecars to C:\apptest\out.
 #
 # Elements are found by automation ID (Find-ById) or by text that is the same in every language (the
-# product name, the app's fixed-culture month folder name), never by translated text, so one script
+# product name, the app's fixed-culture date folder names), never by translated text, so one script
 # captures every locale. Sizes and offsets are given at 100% and multiplied by the scale, because the
 # helpers work in physical pixels.
 $ErrorActionPreference = 'Stop'
@@ -19,8 +19,8 @@ $scale = [int]$inputs.scale / 100
 $sample = (Get-Content C:\apptest\sample-data.json -Raw -Encoding UTF8 | ConvertFrom-Json).locales.$locale
 if (-not $sample) { throw "sample-data.json has no entry for $locale" }
 
-# The month folder name comes from the app in a fixed culture, so it reads the same in every language.
-$monthName = '2026-08 August'
+# The date folder names come from the app in a fixed culture, so they read the same in every language.
+$monthPath = 'Photos', '2026', '08 - August'
 $driveRoot = 'C:\ImmichDrive'
 
 <# A length at 100% display scale, in physical pixels at the capture's scale. #>
@@ -272,10 +272,12 @@ Save-DesktopCapture '04-library-dark' $explorer
 
 # --- 02 Thumbnails: the month folder at a 160-pixel icon size ------------------------------------
 
-$folder = Find-ByName $explorer $monthName 'ListItem'
-if (-not $folder) { throw "No $monthName folder in the drive" }
-Invoke-DoubleClick $folder
-Start-Sleep -Seconds 4
+foreach ($name in $monthPath) {
+    $folder = Find-ByName $explorer $name 'ListItem'
+    if (-not $folder) { throw "No $name folder in the drive" }
+    Invoke-DoubleClick $folder
+    Start-Sleep -Seconds 4
+}
 $view = (New-Object -ComObject Shell.Application).Windows() | Select-Object -First 1
 $view.Document.CurrentViewMode = 1   # Icons
 $view.Document.IconSize = 160

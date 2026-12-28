@@ -18,10 +18,13 @@ Add these for the features you use:
 | --- | --- |
 | `album.read` | Mirror your Albums folders. |
 | `partner.read` | Mirror libraries shared with you in Partners folders. |
+| `person.read` | Fill the People folder in Explore. Places needs nothing extra. |
 | `asset.upload` | Upload files dropped into the Upload folder. |
-| `album.create` and `albumAsset.create` | Add files dropped into the Upload Albums folder to albums, creating an album when you have none by that name. This folder also needs `album.read` and `asset.upload`. |
+| `album.create` and `albumAsset.create` | Add files dropped into the Albums folder in Upload to albums, creating an album when you have none by that name. It also needs `album.read` and `asset.upload`. |
 
-Select all **nine** to use every feature. Delete, update, API key management and admin permissions are not needed. Without `asset.upload`, dropped files stay in the upload folder because the server rejects them. Without the album permissions, files in Upload Albums stay there; add the permissions to the key, then exit ImmichDrive and start it again.
+Select all **ten** to use every feature. Delete, update, API key management and admin permissions are not needed. Without `asset.upload`, dropped files stay in Upload because the server rejects them. Without the album permissions, files in its Albums folder stay there.
+
+**If a permission is missing,** ImmichDrive names it on its Home and Connection pages, and a folder it can't fill holds a short text file saying why. Edit the key in Immich, then select **Check again** (or **Refresh**).
 
 **If Test connection rejects your key:** check that it includes `user.read`. A key with only asset and album permissions cannot pass the connection check. A successful test checks the URL and `user.read`, not the permissions for thumbnails, downloads or other features.
 

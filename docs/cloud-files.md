@@ -1,5 +1,5 @@
 > **Scope:** Sync-root registration, placeholder creation and layout, populate and refresh, and hydration through the Cloud Files API.
-> **Governs:** `ImmichDrive/Classes/CloudFilter/**`, `ImmichDrive/Services/{SyncRootService,CloudProviderService,PlaceholderPopulator,CloudFolderState,PinHydrationService,DriveManager}.cs`
+> **Governs:** `ImmichDrive/Classes/CloudFilter/**`, `ImmichDrive/Services/{SyncRootService,CloudProviderService,PlaceholderPopulator,DateFolders,ExploreFolders,DriveTree,DriveFolders,FolderLayout,CloudPlaceholders,CloudFolderState,PinState,PinHydrationService,DriveManager}.cs`
 
 # Cloud Files API (cfapi): placeholders & hydration
 
@@ -27,7 +27,7 @@ Unregister with `StorageProviderSyncRootManager.Unregister(Id)` when the user di
 
 - `CF_CALLBACK_TYPE_FETCH_DATA` → our hydration handler.
 - `CF_CALLBACK_TYPE_CANCEL_FETCH_DATA` → cooperatively cancel an in-flight download.
-- `CF_CALLBACK_TYPE_NOTIFY_DELETE` and `CF_CALLBACK_TYPE_NOTIFY_RENAME` → refuse the user's deletes, renames and moves outside the upload folders (keeps the drive read-only; see [read-only.md](read-only.md)). Windows blocks the user's app until we answer, so every request gets an `ACK_DELETE` / `ACK_RENAME`.
+- `CF_CALLBACK_TYPE_NOTIFY_DELETE` and `CF_CALLBACK_TYPE_NOTIFY_RENAME` → refuse the user's deletes, renames and moves outside the upload folder (keeps the drive read-only; see [read-only.md](read-only.md)). Windows blocks the user's app until we answer, so every request gets an `ACK_DELETE` / `ACK_RENAME`.
 - (`CF_CALLBACK_TYPE_NONE` terminates the array.)
 
 Keep the connection key; call `CfDisconnectSyncRoot(key)` on shutdown. **The process must stay alive while connected**, which is why the tray app is resident.
@@ -38,19 +38,22 @@ Keep the connection key; call `CfDisconnectSyncRoot(key)` on shutdown. **The pro
 
 **Folder layout (under the sync root):**
 
-- **Month folders** `yyyy-MM MMMM` (e.g. `2026-06 June`), one per timeline bucket. The name derives from the bucket's **own** year/month; do **not** convert the bucket time to local time (that rolled the month boundary backwards for negative UTC offsets, landing June's assets in a "May" folder; see `MonthFolderName(bucket.Date)`).
+- `Photos\…`: the user's timeline in date folders. `FolderLayout` names them from the Folders settings: `2026\06 - June` or `2026\06` (the default arrangement), `2026-06 June` or `2026-06`, or `2026`. The name derives from the bucket's **own** year/month; do **not** convert the bucket time to local time (that rolled the month boundary backwards for negative UTC offsets, landing June's assets in a "May" folder).
 - `Albums\<album name>\…`: mirrors Immich albums.
 - `Favorites\…`: flat folder of favorited assets.
-- `Partners\<name>\<month>\…`: each partner's shared library, same month layout.
-- `Upload\` and `Upload Albums\`: the only **writable** folders (one-way Immich → PC sync otherwise; the rest of the tree is read-only via a deny ACE; see [read-only.md](read-only.md)).
+- `Explore\People\<name>\…`: one flat folder per person the user named and didn't hide. `Explore\Places\<country>\<city>\…`: from the location Immich found; a photo with a country and no city goes in the country's folder. Archived and partners' photos are left out of Places, as on Immich's own page. The Folders settings can turn `Explore` off, which removes it.
+- `Partners\<name>\…`: each partner's shared library, in the same date folders as `Photos`.
+- `Upload\`, with `Photos` and `Albums` always in it: the only **writable** folder (one-way Immich → PC sync otherwise; the rest of the tree is read-only via a deny ACE; see [read-only.md](read-only.md)).
 
-There is **no `Recent` folder** (removed); `RemoveLegacyRecentFolder` cleans up any stale one.
+There is **no `Recent` folder** (removed); `PlaceholderPopulator` removes any stale one.
+
+**Changing the arrangement moves folders** (`DateFolders`). A month found under one of its other names, or at the top of the drive where version 0.3.0 and earlier kept it, is moved whole with `Directory.Move`, and its index rows are renamed with it. That keeps downloaded content and pins, takes no network, and is allowed by the read-only ACE, which doesn't deny adding a folder. To or from year folders, and when a photo's date is corrected in Immich, files are moved one by one; the ACE does deny that, so `DriveSecurity.AllowAddingFilesTo` lifts it on the target folder for as long as the move takes. A pin that came from a parent folder is set again on what moved. Whatever can't be moved, such as an open file, stays where it is until the next pass. Old date folders are removed only when nothing at all is left in them.
 
 **Filenames** are the clean original Immich filename (`asset.BuildFileName()`), sanitized, with `" (2)"`, `" (3)"`, … appended on collision (`Disambiguate`). They are **not** timestamp-prefixed. Instead the asset's capture time (`fileCreatedAt`) is stamped on the placeholder so Explorer's sort-by-date (descending) surfaces newest first.
 
-For each asset fill a `CF_PLACEHOLDER_CREATE_INFO` (see `CreatePlaceholder`):
+For each asset fill a `CF_PLACEHOLDER_CREATE_INFO` (see `CloudPlaceholders.CreateFile`):
 
-- `RelativeFileName`: the file name only (it's relative to the `baseDir` arg, i.e. the month/ album folder), e.g. `IMG_1234.jpg`.
+- `RelativeFileName`: the file name only (it's relative to the `baseDir` arg, i.e. the date or album folder), e.g. `IMG_1234.jpg`.
 - `FsMetadata.FileSize`: original size, enriched from `/assets/{id}` `exifInfo.fileSizeInByte`. A non-zero size is required for correct Explorer display and range hydration. If metadata is unavailable, creation fails visibly and is retried on the next populate.
 - `FsMetadata.BasicInfo`: `FILE_BASIC_INFO` with all four timestamps set from `fileCreatedAt`; attribute `FILE_ATTRIBUTE_NORMAL` (0x80).
 - `FileIdentity`: pointer to UTF‑8 **Immich asset id** bytes; `FileIdentityLength` set. This is how the hydration callback knows which asset to fetch.
@@ -58,9 +61,9 @@ For each asset fill a `CF_PLACEHOLDER_CREATE_INFO` (see `CreatePlaceholder`):
 
 Call `CfCreatePlaceholders(baseDir, infos, 1, CF_CREATE_FLAG_NONE, out entriesProcessed)`. Folders begin as ordinary directories while their contents are enumerated. After a complete pass, `CloudFolderState` converts each folder to an in-sync cloud placeholder, or updates an existing placeholder. This includes ordinary folders from older installations. Process children before parents and leave incomplete folders unmarked so Explorer does not show a finished badge for a failed enumeration. Mark the sync root too after a complete pass with no pending uploads. The writable `Upload` folder is managed separately by `UploadService`: it is marked in sync when no files remain, and pending while files are copying, uploading, or awaiting retry. Its state is checked at startup and before/after upload processing, including external removals. The "already exists" HRESULT `0x800700B7` is ignored. We also write a row to the SQLite `AssetIndex` (`rel_path` ⇄ `asset_id`, plus `is_video`/`size`) for the thumbnail extension and for self-healing re-creation without a network round-trip.
 
-Populate is **incremental and self-healing**: already-indexed assets are skipped (only re-created from the stored size if their placeholder went missing), and a `PruneTimeline` pass removes placeholders whose asset no longer appears in the timeline, but only when every bucket fetch succeeded, so a transient network error can't wipe the library.
+Populate is **incremental and self-healing**: already-indexed assets are skipped (only re-created from the stored size if their placeholder went missing), and a prune removes placeholders whose asset no longer appears in the timeline, but only when every bucket fetch succeeded, so a transient network error can't wipe the library. `tests/ImmichDrive.DriveFolders.Tests` runs all of this against an in-memory Immich, with ordinary files.
 
-**Auto-refresh** (`DriveManager`): the newest month bucket is re-polled every ~1 min (`PopulateNewestAsync`) to catch freshly-synced phone photos fast, and the whole library every ~15 min (`PopulateAsync`). Runs are serialized by a lock: a timer tick bails if a populate is already in flight.
+**Auto-refresh** (`DriveManager`): the newest month bucket is re-polled every ~1 min (`PopulateNewestAsync`) to catch freshly-synced phone photos fast, and the whole library every ~15 min (`PopulateAsync`). `Explore\People` joins a full pass when the last complete one is an hour old, and always on Refresh or after connecting. Runs are serialized by a lock: a timer tick bails if a populate is already in flight.
 
 ## 4. Hydration (FETCH_DATA)
 

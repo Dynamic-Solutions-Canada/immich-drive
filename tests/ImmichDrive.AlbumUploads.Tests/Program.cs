@@ -1,4 +1,4 @@
-// Portable harness for the "Upload Albums" folder: the real UploadService, AlbumFiler, UploadFolders
+// Portable harness for the Upload folder and the Albums folder in it: the real UploadService, AlbumFiler, UploadFolders
 // and ImmichClient against an in-memory Immich. Exits nonzero (an exception) on the first failed check.
 using System.Reflection;
 using ImmichDrive.AlbumUploads.Tests;
@@ -21,6 +21,7 @@ try
     await CheckFoldersAsync();
     await CheckWatcherAsync();
     CheckRelocation();
+    CheckLegacyFolder();
 }
 finally
 {
@@ -36,13 +37,14 @@ void CheckAlbumNames()
 {
     string root = Path.Combine(temp, "names");
     string? Name(params string[] parts) => UploadFolders.AlbumNameFor(root, Path.Combine([root, .. parts]));
-    Check(Name("a.jpg") == null, "a file directly in the folder has no album");
-    Check(Name("Trips", "a.jpg") == "Trips", "one folder names the album");
-    Check(Name("Trips", "Paris", "a.jpg") == "Trips - Paris", "nested folder names are joined");
-    Check(Name("Trips", "2026", "Paris & Rome", "a.jpg") == "Trips - 2026 - Paris & Rome", "every level is part of the name");
-    Check(UploadFolders.Contains(Path.Combine("Upload Albums", "x")) && UploadFolders.Contains("upload") &&
+    Check(Name("a.jpg") == null && Name("Albums", "a.jpg") == null, "a file directly in Upload or Albums has no album");
+    Check(Name("Photos", "Trips", "a.jpg") == null && Name("Trips", "a.jpg") == null, "folders outside Albums name no album");
+    Check(Name("Albums", "Trips", "a.jpg") == "Trips", "one folder names the album");
+    Check(Name("Albums", "Trips", "Paris", "a.jpg") == "Trips - Paris", "nested folder names are joined");
+    Check(Name("Albums", "Trips", "2026", "Paris & Rome", "a.jpg") == "Trips - 2026 - Paris & Rome", "every level is part of the name");
+    Check(UploadFolders.Contains(Path.Combine("Upload", "Albums", "x")) && UploadFolders.Contains("upload") &&
         !UploadFolders.Contains("Uploads") && !UploadFolders.Contains(Path.Combine("Albums", "Upload")),
-        "only the two upload folders are writable");
+        "only the upload folder is writable");
 }
 
 async Task CheckFilingAsync(bool oldAlbumShape)
@@ -95,7 +97,7 @@ async Task CheckMissingPermissionsAsync(string permission)
 
     // The user fixes the key and restarts.
     immich.Denied.Clear();
-    using var retry = new UploadService(Client(immich), dir, new AlbumFiler(Client(immich)));
+    using var retry = new UploadService(Client(immich), Path.GetDirectoryName(dir)!, new AlbumFiler(Client(immich)));
     Arrive(retry, dir);
     await Process(retry);
     Check(Remaining(dir) == 0 && immich.AssetCount == 4 && immich.Albums.Single().Assets.Count == 3,
@@ -119,19 +121,19 @@ async Task CheckPlainUploadAsync()
 {
     using var immich = new StubImmich();
     string dir = NewFolder();
-    using var service = new UploadService(Client(immich), dir);
-    Drop(dir, "DCIM/100CANON/1.jpg", "2.jpg");
+    using var service = new UploadService(Client(immich), dir, new AlbumFiler(Client(immich)));
+    Drop(dir, "DCIM/100CANON/1.jpg", "2.jpg", "Photos/Trips/3.jpg");
     Arrive(service, dir);
     await Process(service);
-    Check(immich.AssetCount == 2 && Remaining(dir) == 0 && immich.Albums.Count == 0 && immich.Count("GET /albums") == 0,
-        "the Upload folder still ignores folder names");
+    Check(immich.AssetCount == 3 && Remaining(dir) == 0 && immich.Albums.Count == 0 && immich.Count("GET /albums") == 0,
+        "outside Albums, folder names are ignored");
 }
 
 async Task CheckLoginPageAsync()
 {
     using var immich = new StubImmich { LoginPage = true };
     string dir = NewFolder();
-    using var service = new UploadService(Client(immich), dir);
+    using var service = new UploadService(Client(immich), dir, new AlbumFiler(Client(immich)));
     Drop(dir, "1.jpg");
     Arrive(service, dir);
     await Process(service);
@@ -184,6 +186,8 @@ async Task CheckWatcherAsync()
     service.Start();
     Check(!Directory.Exists(Path.Combine(dir, "Left")) && File.Exists(Path.Combine(dir, "Waiting", "0.jpg")),
         "starting removes leftover empty folders and keeps waiting files");
+    string upload = Path.GetDirectoryName(dir)!;
+    Check(Directory.Exists(dir) && Directory.Exists(Path.Combine(upload, "Photos")), "starting creates the Photos and Albums folders");
     string outside = NewFolder();
     Drop(outside, "Trips/Paris/1.jpg", "Trips/2.jpg");
     Directory.Move(Path.Combine(outside, "Trips"), Path.Combine(dir, "Trips"));
@@ -195,13 +199,14 @@ async Task CheckWatcherAsync()
     }
 
     Check(immich.AssetCount == 3 && !Directory.Exists(Path.Combine(dir, "Trips")), "the real watcher uploads a moved-in folder and clears it");
+    Check(Directory.Exists(dir) && Directory.Exists(Path.Combine(upload, "Photos")), "the Photos and Albums folders stay when they are empty");
 }
 
 void CheckRelocation()
 {
     string oldRoot = NewFolder(), newRoot = NewFolder();
-    string oldAlbums = Path.Combine(oldRoot, UploadFolders.UploadAlbums);
-    string newAlbums = Path.Combine(newRoot, UploadFolders.UploadAlbums);
+    string oldAlbums = Path.Combine(oldRoot, UploadFolders.Upload, UploadFolders.Albums);
+    string newAlbums = Path.Combine(newRoot, UploadFolders.Upload, UploadFolders.Albums);
     Drop(oldAlbums, "Trips/Paris/1.jpg", "2.jpg", UploadFolders.ReadMeFileName);
     Drop(Path.Combine(oldRoot, UploadFolders.Upload), "3.jpg");
     Drop(newAlbums, "2.jpg");
@@ -218,13 +223,36 @@ void CheckRelocation()
         "a waiting file that can't be moved is reported and left in place");
 }
 
+void CheckLegacyFolder()
+{
+    // 0.3.0 kept the albums folder at the top of the drive.
+    string root = NewFolder();
+    string legacy = Path.Combine(root, UploadFolders.LegacyAlbums), albums = Path.Combine(root, UploadFolders.Upload, UploadFolders.Albums);
+    Drop(legacy, "Trips/Paris/1.jpg", "2.jpg", "How to upload to albums.txt", "desktop.ini");
+    Drop(albums, "2.jpg");
+    UploadFolders.MoveLegacyAlbums(root);
+    Check(File.Exists(Path.Combine(albums, "Trips", "Paris", "1.jpg")) && File.Exists(Path.Combine(albums, "2 (2).jpg")) && !Directory.Exists(legacy),
+        "the old Upload Albums folder's files move to Upload/Albums and the folder goes");
+    Check(!File.Exists(Path.Combine(albums, "How to upload to albums.txt")), "its instructions go with it");
+    UploadFolders.MoveLegacyAlbums(root);
+
+    Drop(legacy, "Trips/Paris/1.jpg/3.jpg");
+    UploadFolders.MoveLegacyAlbums(root);
+    Check(File.Exists(Path.Combine(legacy, "Trips", "Paris", "1.jpg", "3.jpg")), "a file that can't be moved keeps the old folder");
+    File.Delete(Path.Combine(albums, "Trips", "Paris", "1.jpg"));
+    UploadFolders.MoveLegacyAlbums(root);
+    Check(File.Exists(Path.Combine(albums, "Trips", "Paris", "1.jpg", "3.jpg")) && !Directory.Exists(legacy), "and moves at a later try, once it can");
+}
+
 // ── Helpers ─────────────────────────────────────────────────────────
 
+// The Albums folder of a new Upload folder, with the service that watches both.
 (UploadService Service, string Dir) AlbumsFolder(StubImmich immich, Action? onRefused = null)
 {
-    string dir = NewFolder();
+    string upload = NewFolder();
+    string dir = Directory.CreateDirectory(Path.Combine(upload, UploadFolders.Albums)).FullName;
     var client = Client(immich, onRefused);
-    return (new UploadService(client, dir, new AlbumFiler(client)) { EmptyFolderDelay = TimeSpan.FromMilliseconds(300) }, dir);
+    return (new UploadService(client, upload, new AlbumFiler(client)) { EmptyFolderDelay = TimeSpan.FromMilliseconds(300) }, dir);
 }
 
 ImmichClient Client(StubImmich immich, Action? onRefused = null) =>

@@ -92,6 +92,67 @@ public static partial class DriveSecurity
         }
     }
 
+    /// <summary>
+    /// Lets ordinary files be moved into or written in one folder until the result is disposed. The drive's deny ACE stops
+    /// this app too: only creating placeholders goes around it. Changing the one folder avoids
+    /// rewriting the permissions of the whole drive twice. Throws when the folder's permissions can't
+    /// be changed.
+    /// </summary>
+    public static IDisposable AllowAddingFilesTo(string folder)
+    {
+        var directory = new DirectoryInfo(folder);
+        var security = directory.GetAccessControl(AccessControlSections.Access);
+
+        // Keep a copy of the inherited rules, without the deny.
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: true);
+        directory.SetAccessControl(security);
+        security = directory.GetAccessControl(AccessControlSections.Access);
+        foreach (var rule in ExplicitRules(security).Where(rule => rule.AccessControlType == AccessControlType.Deny))
+        {
+            security.RemoveAccessRuleSpecific(rule);
+        }
+
+        directory.SetAccessControl(security);
+        return new InheritedAccess(folder);
+    }
+
+    private static List<FileSystemAccessRule> ExplicitRules(DirectorySecurity security) =>
+        [.. security.GetAccessRules(includeExplicit: true, includeInherited: false, typeof(SecurityIdentifier))
+            .OfType<FileSystemAccessRule>()];
+
+    /// <summary>
+    /// Puts a mirrored folder back to inheriting the drive's rules, and nothing else. Does nothing when it
+    /// already does, so it can also repair a folder that <see cref="AllowAddingFilesTo"/> opened just before the app was
+    /// closed. Never for an upload folder, whose own rules make it writable. Logs failures, never throws.
+    /// </summary>
+    public static void RestoreInheritance(string folder)
+    {
+        try
+        {
+            var directory = new DirectoryInfo(folder);
+            var security = directory.GetAccessControl(AccessControlSections.Access);
+            if (!security.AreAccessRulesProtected)
+            {
+                return;
+            }
+
+            foreach (var rule in ExplicitRules(security))
+            {
+                security.RemoveAccessRuleSpecific(rule);
+            }
+
+            security.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
+            directory.SetAccessControl(security);
+        }
+        catch (Exception ex) { Logger.Warn(ex, "Restoring the read-only rules failed for {0}", folder); }
+    }
+
+    /// <summary>Closes a folder that <see cref="AllowAddingFilesTo"/> opened.</summary>
+    private sealed class InheritedAccess(string folder) : IDisposable
+    {
+        public void Dispose() => RestoreInheritance(folder);
+    }
+
     /// <summary>Creates an upload folder and makes it writable (breaks inheritance of the deny, grants full control).</summary>
     public static void EnsureUploadWritable(string uploadPath)
     {

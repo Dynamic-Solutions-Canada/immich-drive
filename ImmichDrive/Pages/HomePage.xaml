@@ -3,7 +3,8 @@
     x:Class="ImmichDrive.Pages.HomePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:l10n="using:WinUIAppKit.Localization">
+    xmlns:l10n="using:WinUIAppKit.Localization"
+    xmlns:controls="using:ImmichDrive.Controls">
     <ScrollViewer>
         <StackPanel Style="{StaticResource PageContentStyle}">
             <TextBlock Text="ImmichDrive" Style="{StaticResource PageTitleStyle}" />
@@ -11,6 +12,7 @@
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
             <InfoBar x:Name="StatusBar" IsOpen="True" IsClosable="False" />
+            <controls:MissingPermissionsNotice />
 
             <Border Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="14">

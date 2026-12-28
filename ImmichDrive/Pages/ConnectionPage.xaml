@@ -3,7 +3,8 @@
     x:Class="ImmichDrive.Pages.ConnectionPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:l10n="using:WinUIAppKit.Localization">
+    xmlns:l10n="using:WinUIAppKit.Localization"
+    xmlns:controls="using:ImmichDrive.Controls">
     <Page.Resources>
         <Style x:Key="CodeTextBlockStyle" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Consolas" />
@@ -20,6 +21,7 @@
         <StackPanel Style="{StaticResource PageContentStyle}">
             <TextBlock l10n:Localize.Text="nav.connection" Style="{StaticResource PageTitleStyle}" />
             <TextBlock l10n:Localize.Text="connection.subtitle" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <controls:MissingPermissionsNotice />
 
             <Border Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="16">
@@ -55,6 +57,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Border Grid.Row="0" Style="{StaticResource CodeBlockBorderStyle}" HorizontalAlignment="Left">
                                 <TextBlock Text="album.read" Style="{StaticResource CodeTextBlockStyle}" />
@@ -67,14 +70,19 @@
                             <TextBlock Grid.Row="1" Grid.Column="1" l10n:Localize.Text="connection.partners"
                                        TextWrapping="Wrap" VerticalAlignment="Center" />
                             <Border Grid.Row="2" Style="{StaticResource CodeBlockBorderStyle}" HorizontalAlignment="Left">
-                                <TextBlock Text="asset.upload" Style="{StaticResource CodeTextBlockStyle}" />
+                                <TextBlock Text="person.read" Style="{StaticResource CodeTextBlockStyle}" />
                             </Border>
-                            <TextBlock Grid.Row="2" Grid.Column="1" l10n:Localize.Text="connection.upload"
+                            <TextBlock Grid.Row="2" Grid.Column="1" l10n:Localize.Text="connection.people"
                                        TextWrapping="Wrap" VerticalAlignment="Center" />
                             <Border Grid.Row="3" Style="{StaticResource CodeBlockBorderStyle}" HorizontalAlignment="Left">
+                                <TextBlock Text="asset.upload" Style="{StaticResource CodeTextBlockStyle}" />
+                            </Border>
+                            <TextBlock Grid.Row="3" Grid.Column="1" l10n:Localize.Text="connection.upload"
+                                       TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Border Grid.Row="4" Style="{StaticResource CodeBlockBorderStyle}" HorizontalAlignment="Left">
                                 <TextBlock Text="album.create&#x0a;albumAsset.create" Style="{StaticResource CodeTextBlockStyle}" />
                             </Border>
-                            <TextBlock Grid.Row="3" Grid.Column="1" l10n:Localize.Text="connection.album-uploads"
+                            <TextBlock Grid.Row="4" Grid.Column="1" l10n:Localize.Text="connection.album-uploads"
                                        TextWrapping="Wrap" VerticalAlignment="Center" />
                         </Grid>
                         <TextBlock l10n:Localize.Text="connection.not-needed"

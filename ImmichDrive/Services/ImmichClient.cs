@@ -32,8 +32,8 @@ public sealed class ImmichClient : IDisposable
     public string ApiBase { get; }
 
     /// <summary>
-    /// Called with the area ("albums", "partners") and the HTTP status when the server answers a list
-    /// request with an error, which these methods otherwise turn into an empty list. A 403 usually
+    /// Called with the area ("albums", "partners", "people", "uploads") and the HTTP status when the
+    /// server answers with an error that the method otherwise turns into an empty list or null. A 403 usually
     /// means the key lacks that area's permission. Optional; this class stays free of logging so the
     /// thumbnail provider can link it, and the app wires this to its log.
     /// </summary>
@@ -133,8 +133,14 @@ public sealed class ImmichClient : IDisposable
     /// <summary>One month bucket: the raw API key (passed back verbatim), its parsed date, and count.</summary>
     public readonly record struct BucketRef(string Raw, DateTimeOffset Date, int Count);
 
-    private static string BucketQuery(string? userId, bool? isFavorite, string? albumId = null)
+    private static string BucketQuery(string? userId, bool? isFavorite, string? albumId = null, string? personId = null)
     {
+        // Like Immich's own person page: archived photos are left out.
+        if (!string.IsNullOrEmpty(personId))
+        {
+            return "size=MONTH&isTrashed=false&visibility=timeline&personId=" + Uri.EscapeDataString(personId);
+        }
+
         // An album timeline is scoped by albumId alone: the isArchived/isTrashed filters would drop
         // assets the album legitimately contains, so its count wouldn't match the album's assetCount.
         if (!string.IsNullOrEmpty(albumId))
@@ -157,11 +163,12 @@ public sealed class ImmichClient : IDisposable
     }
 
     /// <summary>Month buckets, newest first. <paramref name="userId"/> targets a partner's library;
-    /// <paramref name="isFavorite"/> restricts to favorites; <paramref name="albumId"/> scopes to one album.</summary>
-    public async Task<List<BucketRef>> GetBucketsAsync(string? userId = null, bool? isFavorite = null, string? albumId = null, CancellationToken ct = default)
+    /// <paramref name="isFavorite"/> restricts to favorites; <paramref name="albumId"/> scopes to one album and
+    /// <paramref name="personId"/> to one person.</summary>
+    public async Task<List<BucketRef>> GetBucketsAsync(string? userId = null, bool? isFavorite = null, string? albumId = null, string? personId = null, CancellationToken ct = default)
     {
         var result = new List<BucketRef>();
-        using var resp = await _http.GetAsync($"{ApiBase}/timeline/buckets?{BucketQuery(userId, isFavorite, albumId)}", ct);
+        using var resp = await _http.GetAsync($"{ApiBase}/timeline/buckets?{BucketQuery(userId, isFavorite, albumId, personId)}", ct);
         resp.EnsureSuccessStatusCode();
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
@@ -187,9 +194,9 @@ public sealed class ImmichClient : IDisposable
     /// returned by <see cref="GetBucketsAsync"/>: reformatting it (e.g. shifting to UTC) makes
     /// the server return an empty bucket.
     /// </summary>
-    public async Task<List<ImmichAsset>> GetBucketAssetsAsync(string rawTimeBucket, string? userId = null, bool? isFavorite = null, string? albumId = null, CancellationToken ct = default)
+    public async Task<List<ImmichAsset>> GetBucketAssetsAsync(string rawTimeBucket, string? userId = null, bool? isFavorite = null, string? albumId = null, string? personId = null, CancellationToken ct = default)
     {
-        string url = $"{ApiBase}/timeline/bucket?{BucketQuery(userId, isFavorite, albumId)}&timeBucket={Uri.EscapeDataString(rawTimeBucket)}";
+        string url = $"{ApiBase}/timeline/bucket?{BucketQuery(userId, isFavorite, albumId, personId)}&timeBucket={Uri.EscapeDataString(rawTimeBucket)}";
         using var resp = await _http.GetAsync(url, ct);
         resp.EnsureSuccessStatusCode();
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
@@ -211,16 +218,21 @@ public sealed class ImmichClient : IDisposable
                 Id = GetStr(el, "id") ?? "",
                 Type = GetStr(el, "type") ?? "IMAGE",
                 OriginalFileName = GetStr(el, "originalFileName") ?? "",
+                IsArchived = IsArchive(GetStr(el, "visibility")),
             };
             if (DateTimeOffset.TryParse(GetStr(el, "fileCreatedAt"), out var dto))
             {
                 a.FileCreatedAt = dto;
             }
 
-            if (el.TryGetProperty("exifInfo", out var exif) && exif.ValueKind == JsonValueKind.Object &&
-                exif.TryGetProperty("fileSizeInByte", out var sz) && sz.TryGetInt64(out var szv))
+            if (el.TryGetProperty("exifInfo", out var exif) && exif.ValueKind == JsonValueKind.Object)
             {
-                a.FileSizeBytes = szv;
+                a.City = GetStr(exif, "city");
+                a.Country = GetStr(exif, "country");
+                if (exif.TryGetProperty("fileSizeInByte", out var sz) && sz.TryGetInt64(out var szv))
+                {
+                    a.FileSizeBytes = szv;
+                }
             }
 
             if (!string.IsNullOrEmpty(a.Id))
@@ -244,6 +256,9 @@ public sealed class ImmichClient : IDisposable
         JsonElement[]? isImage = GetRawArray(obj, "isImage");
         string?[]? names = GetNullableArray(obj, "originalFileName"); // present in some versions
         JsonElement[]? durations = GetRawArray(obj, "duration");
+        string?[]? cities = GetNullableArray(obj, "city");
+        string?[]? countries = GetNullableArray(obj, "country");
+        string?[]? visibilities = GetNullableArray(obj, "visibility");
 
         for (int i = 0; i < idArr.Length; i++)
         {
@@ -276,10 +291,18 @@ public sealed class ImmichClient : IDisposable
                 a.OriginalFileName = names[i]!;
             }
 
+            a.City = cities?.ElementAtOrDefault(i);
+            a.Country = countries?.ElementAtOrDefault(i);
+            a.IsArchived = IsArchive(visibilities?.ElementAtOrDefault(i));
+
             list.Add(a);
         }
         return list;
     }
+
+    /// <summary>True for Immich's "archive" visibility.</summary>
+    private static bool IsArchive(string? visibility) =>
+        string.Equals(visibility, "archive", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A partner who shares their library with this user.</summary>
     public readonly record struct PartnerRef(string Id, string Name);
@@ -364,6 +387,64 @@ public sealed class ImmichClient : IDisposable
             all.AddRange(await GetBucketAssetsAsync(b.Raw, albumId: albumId, ct: ct));
         }
         return all;
+    }
+
+    /// <summary>A person Immich has recognised and the user has named.</summary>
+    public readonly record struct PersonRef(string Id, string Name);
+
+    /// <summary>
+    /// The people the user has named and not hidden, or null when the server refuses the request (a key
+    /// without <c>person.read</c>). Null is not "nobody": the caller must leave existing folders alone.
+    /// </summary>
+    public async Task<List<PersonRef>?> GetNamedPeopleAsync(CancellationToken ct = default)
+    {
+        const int pageSize = 1000;   // the most Immich allows
+        var result = new List<PersonRef>();
+        for (int page = 1; ; page++)
+        {
+            using var resp = await _http.GetAsync($"{ApiBase}/people?page={page}&size={pageSize}&withHidden=false", ct);
+            if (!resp.IsSuccessStatusCode)
+            {
+                AreaRefused?.Invoke("people", (int)resp.StatusCode);
+                return null;
+            }
+
+            using var doc = await ReadJsonAsync(resp, ct);
+            if (!doc.RootElement.TryGetProperty("people", out var people) || people.ValueKind != JsonValueKind.Array)
+            {
+                throw new JsonException("Immich returned no list of people");
+            }
+
+            foreach (var el in people.EnumerateArray())
+            {
+                string? id = GetStr(el, "id");
+                string name = GetStr(el, "name")?.Trim() ?? "";
+                if (!string.IsNullOrEmpty(id) && name.Length > 0 && !IsTrue(el, "isHidden"))
+                {
+                    result.Add(new PersonRef(id, name));
+                }
+            }
+
+            if (!IsTrue(doc.RootElement, "hasNextPage"))
+            {
+                return result;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The photos a person is in. Fetches a few months at a time: a person can span hundreds. Throws if
+    /// any month fails, so a partial list is never mistaken for the whole one.
+    /// </summary>
+    public async Task<List<ImmichAsset>> GetPersonAssetsAsync(string personId, CancellationToken ct = default)
+    {
+        const int monthsAtOnce = 4;
+        var buckets = await GetBucketsAsync(personId: personId, ct: ct);
+        var months = new List<ImmichAsset>[buckets.Count];
+        await Parallel.ForEachAsync(Enumerable.Range(0, buckets.Count),
+            new ParallelOptions { MaxDegreeOfParallelism = monthsAtOnce, CancellationToken = ct },
+            async (i, token) => months[i] = await GetBucketAssetsAsync(buckets[i].Raw, personId: personId, ct: token));
+        return [.. months.SelectMany(month => month)];
     }
 
     /// <summary>Fills <see cref="ImmichAsset.OriginalFileName"/> / size from <c>/assets/{id}</c>.</summary>
@@ -535,6 +616,12 @@ public sealed class ImmichClient : IDisposable
             content.Add(new StringContent(info.LastWriteTimeUtc.ToString("o")), "fileModifiedAt");
 
             using var resp = await _http.PostAsync($"{ApiBase}/assets", content, ct);
+            if (resp.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                AreaRefused?.Invoke("uploads", (int)resp.StatusCode);
+                return null;
+            }
+
             using var doc = await ReadJsonAsync(resp, ct);
             return GetStr(doc.RootElement, "id") is { Length: > 0 } id ? id : null;
         }
@@ -576,6 +663,9 @@ public sealed class ImmichClient : IDisposable
     // ── JSON helpers ────────────────────────────────────────────────
     private static string? GetStr(JsonElement el, string name) =>
         el.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    private static bool IsTrue(JsonElement el, string name) =>
+        el.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
 
     private static string[]? GetArray(JsonElement obj, string name) =>
         obj.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array

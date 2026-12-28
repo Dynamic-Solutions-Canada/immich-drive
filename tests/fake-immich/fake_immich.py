@@ -9,18 +9,19 @@ names the people and albums in that listing language; the shapes are the same. I
 against a recorded Immich release does that. See README.md.
 
 Usage:
-    python3 fake_immich.py [--port 2283] [--key test-key] [--fail-thumbnail ASSET_ID ...] [--deny-area albums|partners|album-uploads ...]
+    python3 fake_immich.py [--port 2283] [--key test-key] [--fail-thumbnail ASSET_ID ...] [--deny-area albums|partners|people|uploads|album-uploads ...]
                            [--library DIR [--sample-data FILE --locale LOCALE]]
 
 Endpoints (all under /api, all but /server/ping need the x-api-key header):
     GET  /users/me                       the user (the connection probe)
     GET  /server/ping                    {"res": "pong"}
-    GET  /timeline/buckets               month buckets, newest first; filters userId, isFavorite, albumId
+    GET  /timeline/buckets               month buckets, newest first; filters userId, isFavorite, albumId, personId
     GET  /timeline/bucket                one month, columnar (struct of arrays), no originalFileName
     GET  /assets/{id}                    name, type, created time and exifInfo.fileSizeInByte
     GET  /assets/{id}/thumbnail          a small PNG, or a sample photo's JPEG; 500 for ids passed to --fail-thumbnail
     GET  /assets/{id}/original           the original bytes, with HTTP Range support
     GET  /albums                         the albums (one, or the sample library's)
+    GET  /people                         the people, all on the first page
     GET  /partners?direction=shared-with one partner, whose library is reached with userId
     POST /assets                         multipart upload; the asset joins the newest month, repeated bytes are a duplicate
     POST /albums                         creates an album
@@ -49,6 +50,10 @@ ALBUM_ID = "album-0001"
 # Who the synthetic library belongs to. A sample library names its own people (also synthetic).
 TEST_USER = {"name": "Test User", "email": "test.user@example.invalid"}
 TEST_PARTNER = {"name": "Test Partner", "email": "test.partner@example.invalid"}
+
+
+# The synthetic library's places, taken in turn: city and country, a country alone, and neither.
+TEST_PLACES = [("Toronto", "Canada"), ("Paris", "France"), (None, "Canada"), (None, None)]
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -83,8 +88,10 @@ class Asset:
     """One asset: what the timeline, the asset endpoint, the thumbnail and the original serve."""
 
     def __init__(self, asset_id: str, name: str, created: str, owner: str, favorite: bool, original: bytes, colour,
-                 thumbnail: tuple[bytes, str] | None = None):
-        """`thumbnail` is the image and its content type; without it, a small PNG in `colour`."""
+                 thumbnail: tuple[bytes, str] | None = None, place: tuple[str | None, str | None] = (None, None)):
+        """`thumbnail` is the image and its content type; without it, a small PNG in `colour`.
+        `place` is the city and country Immich would have found, each None when unknown."""
+        self.city, self.country = place
         self.id = asset_id
         self.name = name
         self.created = created
@@ -112,7 +119,8 @@ def build_library() -> list[Asset]:
         day = 1 + (i % 27)
         created = f"{month}-{day:02d}T{(8 + i % 10):02d}:00:00.000Z"
         colour = colour_for(i)
-        assets.append(Asset(f"asset-{i:04d}", f"IMG_{i:04d}.png", created, USER_ID, i % 5 == 0, png(640, 480, colour=colour), colour))
+        assets.append(Asset(f"asset-{i:04d}", f"IMG_{i:04d}.png", created, USER_ID, i % 5 == 0, png(640, 480, colour=colour), colour,
+                            place=TEST_PLACES[i % len(TEST_PLACES)]))
 
     noise = os.urandom(2048 * 2048 * 3)
     assets.append(Asset("asset-large", "IMG_LARGE.png", "2026-11-15T12:00:00.000Z", USER_ID, False, png(2048, 2048, rows=noise), (128, 128, 128)))
@@ -142,10 +150,20 @@ def load_sample_names(path: Path, locale: str, albums: list[str]) -> dict:
     return names
 
 
-def load_sample_library(folder: Path, names: dict | None = None) -> tuple[list[Asset], dict[str, tuple[str, set[str]]], dict, dict]:
+def sample_people(spec: dict, assets: list[Asset]) -> dict[str, tuple[str, set[str]]]:
+    """The sample library's people (id to name and asset ids), from its optional "people" and each asset's."""
+    people = {f"person-{i + 1:04d}": (name, set()) for i, name in enumerate(spec.get("people", []))}
+    id_by_name = {name: person_id for person_id, (name, _) in people.items()}
+    for asset, entry in zip(assets, spec["assets"]):
+        for name in entry.get("people", []):
+            people[id_by_name[name]][1].add(asset.id)
+    return people
+
+
+def load_sample_library(folder: Path, names: dict | None = None) -> tuple[list[Asset], dict[str, tuple[str, set[str]]], dict, dict, dict[str, tuple[str, set[str]]]]:
     """A sample library from `folder`/library.json and the photos beside it.
 
-    Returns the assets, the albums (id to name and asset ids), and the user and partner. The file
+    Returns the assets, the albums (id to name and asset ids), the user, the partner and the people. The file
     format is described in README.md ("Sample library"); every photo is read into memory at start,
     and its JPEG is also its thumbnail (ImmichDrive asks for the "preview" size, which Immich serves as
     a JPEG about this size). Fails at start, naming the file, when a listed photo is missing.
@@ -165,17 +183,19 @@ def load_sample_library(folder: Path, names: dict | None = None) -> tuple[list[A
             raise SystemExit(f"fake-immich: {path} is missing; run fetch_sample_library.py first")
         data = path.read_bytes()
         asset = Asset(f"asset-{i:04d}", entry["name"], entry["created"], owners[entry.get("owner", "user")],
-                      bool(entry.get("favorite")), data, colour_for(i), thumbnail=(data, "image/jpeg"))
+                      bool(entry.get("favorite")), data, colour_for(i), thumbnail=(data, "image/jpeg"),
+                      place=(entry.get("city"), entry.get("country")))
         assets.append(asset)
         for name in entry.get("albums", []):
             albums[album_by_name[name]][1].add(asset.id)
 
+    people = sample_people(spec, assets)
     if names is None:
-        return assets, albums, spec["user"], spec["partner"]
+        return assets, albums, spec["user"], spec["partner"], people
 
     # The shown names change; the album ids and their members do not.
     shown = {album_id: (names["albums"][name], members) for album_id, (name, members) in albums.items()}
-    return assets, shown, names["user"], names["partner"]
+    return assets, shown, names["user"], names["partner"], people
 
 
 class Library:
@@ -189,18 +209,25 @@ class Library:
             self.assets = build_library()
             self.albums = {ALBUM_ID: ("Test Album", {a.id for a in self.assets[:5]})}
             self.user, self.partner = TEST_USER, TEST_PARTNER
+            # One the user named, and one Immich found that has no name yet.
+            self.people = {"person-0001": ("Test Person", {a.id for a in self.assets[:6]}),
+                           "person-0002": ("", {a.id for a in self.assets[6:9]})}
         else:
-            self.assets, self.albums, self.user, self.partner = load_sample_library(folder, names)
+            self.assets, self.albums, self.user, self.partner, self.people = load_sample_library(folder, names)
         self.uploads = 0
 
     def select(self, query: dict[str, list[str]]) -> list[Asset]:
-        """The assets a timeline query covers: the user's, a partner's (userId), favourites, or an album."""
+        """The assets a timeline query covers: the user's, a partner's (userId), favourites, an album, or a person."""
         album = first(query, "albumId")
+        person = first(query, "personId")
         user = first(query, "userId") or USER_ID
         favourite = first(query, "isFavorite") == "true"
         with self._lock:
             if album is not None:
                 members = self.albums.get(album, ("", set()))[1]
+                chosen = [a for a in self.assets if a.id in members]
+            elif person is not None:
+                members = self.people.get(person, ("", set()))[1]
                 chosen = [a for a in self.assets if a.id in members]
             else:
                 chosen = [a for a in self.assets if a.owner == user]
@@ -312,7 +339,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(self.buckets(query))
         if method == "GET" and path == "/timeline/bucket":
             return self.send_json(self.bucket(query))
-        for area, permission in (("albums", "album.read"), ("partners", "partner.read")):
+        for area, permission in (("albums", "album.read"), ("partners", "partner.read"), ("people", "person.read")):
             if method == "GET" and path == f"/{area}" and area in self.denied_areas:
                 return self.send_json({"message": f"Missing required permission: {permission}"}, HTTPStatus.FORBIDDEN)
         if method == "GET" and path == "/albums":
@@ -334,7 +361,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(results)
         if method == "GET" and path == "/partners":
             return self.send_json([{"id": PARTNER_ID, **self.library.partner}])
+        if method == "GET" and path == "/people":
+            return self.send_json(self.describe_people())
         if method == "POST" and path == "/assets":
+            if "uploads" in self.denied_areas:
+                self.read_body()
+                return self.send_json({"message": "Missing required permission: asset.upload"}, HTTPStatus.FORBIDDEN)
             return self.upload()
 
         match = re.fullmatch(r"/assets/([^/]+)(/thumbnail|/original)?", path)
@@ -369,6 +401,12 @@ class Handler(BaseHTTPRequestHandler):
             "albumUsers": [{"user": {"id": USER_ID, **self.library.user}, "role": "owner"}],
         }
 
+    def describe_people(self) -> dict:
+        """Everyone on one page, as Immich lists them; a person without a name has an empty one."""
+        people = [{"id": person_id, "name": name, "birthDate": None, "thumbnailPath": "", "isHidden": False, "isFavorite": False}
+                  for person_id, (name, _) in self.library.people.items()]
+        return {"total": len(people), "hidden": 0, "people": people, "hasNextPage": False}
+
     def buckets(self, query) -> list[dict]:
         """Month buckets for the query, newest first, keyed "YYYY-MM-01" like Immich v3.4.1."""
         counts: dict[str, int] = {}
@@ -392,6 +430,8 @@ class Handler(BaseHTTPRequestHandler):
             "ratio": [4 / 3 for _ in chosen],
             "livePhotoVideoId": [None for _ in chosen],
             "visibility": ["timeline" for _ in chosen],
+            "city": [a.city for a in chosen],
+            "country": [a.country for a in chosen],
         }
 
     def send_original(self, asset: Asset) -> None:
@@ -468,7 +508,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=2283)
     parser.add_argument("--key", default="test-key", help="The API key the fake accepts. A test value, not a secret.")
     parser.add_argument("--fail-thumbnail", nargs="*", default=[], help="Asset ids whose thumbnail returns 500.")
-    parser.add_argument("--deny-area", nargs="*", default=[], choices=["albums", "partners", "album-uploads"],
+    parser.add_argument("--deny-area", nargs="*", default=[], choices=["albums", "partners", "people", "uploads", "album-uploads"],
                         help="Areas answered with 403, as for a key without that permission.")
     parser.add_argument("--library", type=Path, default=None,
                         help="Serve the sample library in this folder (library.json and its photos) instead of the synthetic one.")

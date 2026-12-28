@@ -54,6 +54,22 @@ public partial class UserSettings : ObservableObject
     /// <summary>App version the sync root was last registered with; a change re-registers to refresh the icon.</summary>
     [ObservableProperty] public partial string RegisteredVersion { get; set; } = "";
 
+    // ── Folders ──────────────────────────────────────────────────────
+    /// <summary>How the date folders in Photos and each partner's folder are arranged.</summary>
+    [ObservableProperty] public partial FolderOrganization FolderOrganization { get; set; }
+
+    /// <summary>Whether month folders carry the month's name after its number.</summary>
+    [ObservableProperty] public partial bool ShowMonthNames { get; set; } = true;
+
+    /// <summary>Whether the drive has an Explore folder with people and places.</summary>
+    [ObservableProperty] public partial bool ShowExplore { get; set; } = true;
+
+    /// <summary>
+    /// The missing API key permissions the user has closed the notice about, or empty. Closing it adds
+    /// to them, and it comes back only when another one is missing.
+    /// </summary>
+    [ObservableProperty] public partial string DismissedPermissions { get; set; } = "";
+
     // ── App ──────────────────────────────────────────────────────────
     /// <summary>0 = system, 1 = light, 2 = dark: the values of WinUIAppKit's AppThemeChoice.</summary>
     [ObservableProperty] public partial int AppTheme { get; set; }
@@ -98,6 +114,12 @@ public partial class UserSettings : ObservableObject
         ServerUrl ??= "";
         ClientCertificateThumbprint ??= "";
         SyncRootPath ??= "";
+        DismissedPermissions ??= "";
+        if (!Enum.IsDefined(FolderOrganization))
+        {
+            FolderOrganization = FolderOrganization.YearAndMonth;   // written by a newer version
+        }
+
         _initializing = false;
     }
 }

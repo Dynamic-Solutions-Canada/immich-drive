@@ -22,8 +22,8 @@ A listing-only Store submission made on 2026-11-16 (submission 11529215057024224
 | --- | --- | --- |
 | `title` | Must be the reserved product name | "ImmichDrive" |
 | `shortDescription` | 270 characters | 157 (de-DE 208) |
-| `fullDescription` | 4,000 characters | 1,574 (fr-FR 1,955) |
-| `features` | Up to 20, each up to 200 characters | 13, longest 82 |
+| `fullDescription` | 4,000 characters | 1,697 (fr-FR 2,088) |
+| `features` | Up to 20, each up to 200 characters | 14, longest 81 (de-DE 110) |
 | `keywords` | Up to 7, each up to 30 characters, 21 words combined | 7, longest 21 characters, 21 words (at the limit) |
 | `screenshotCaptions` | One per screenshot, each up to 200 characters | 6, longest 88 |
 | Release notes ("What's new") | 1,500 characters | From `release-notes/` |
@@ -34,8 +34,10 @@ A listing-only Store submission made on 2026-11-16 (submission 11529215057024224
 - **Tagline:** the first sentence of `shortDescription` is the README header tagline (LIST-12). Change both together.
 - **Requirements:** Windows 10 22H2 with updates from October 2024 or later (build 19045.5011, the manifest's `MinVersion`) or Windows 11 (D-018, PLAT-6). Earlier Windows 10 builds lack the CET support .NET 10 needs; see docs/development.md, "Compatibility verification". An Immich server and an API key are needed and not included.
 - **Language:** the interface is in nine languages and follows the Windows display language unless the user picks one in Settings; the drive's folder names stay English, and every locale's listing says so by naming the folders as they appear.
-- **Read-only mirror:** only `Upload` and `Upload Albums` are writable; the rest of the drive cannot change or delete server content.
-- **Album uploads:** a folder dropped into `Upload Albums` goes into the user's own album with that name, created when missing; nested folder names are joined ("Trips - Paris"). It needs two more API key permissions than the other features.
+- **Read-only mirror:** only `Upload` is writable; the rest of the drive cannot change or delete server content.
+- **Folders:** `Photos` and `Partners` are arranged by year then month, by month or by year, as chosen in Settings.
+- **Explore:** People holds the people the user named and didn't hide, and needs the `person.read` permission; Places comes from the locations Immich found. Neither includes photos partners share.
+- **Album uploads:** a folder dropped into `Upload\Albums` goes into the user's own album with that name, created when missing; nested folder names are joined ("Trips - Paris"). It needs two more API key permissions than the other features.
 - **On demand:** files download only when opened; thumbnails never download the original.
 - **Privacy:** the library stays on the user's server; the API key is stored encrypted for the Windows account and never written to the settings file or logs; no telemetry or crash reporting. An optional client certificate stays in the Windows certificate store, with only its thumbprint in the settings file, and is presented only to the configured server. Network requests go to the configured Immich server, the public "Our other apps" catalog, and, in development builds only, GitHub's release check.
 - **Independence:** an independent third-party client, not affiliated with or endorsed by the Immich project.

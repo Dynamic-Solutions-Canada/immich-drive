@@ -98,7 +98,20 @@ status, _, me = call("GET", "/users/me", token=admin)
 status, _, share = call("POST", "/partners", {"sharedWithId": me["id"]}, token=partner)
 assert status in (200, 201), (status, share)
 
-perms = ["user.read", "asset.read", "asset.view", "asset.download", "album.read", "partner.read", "asset.upload", "album.create", "albumAsset.create"]
+# A named person in two photos, one without a name, and a place Immich looks up from coordinates.
+people = []
+for person_name in ("Contract Person", ""):
+    status, _, person = call("POST", "/people", {"name": person_name}, token=admin)
+    assert status == 201, (status, person)
+    people.append(person["id"])
+for asset_id, person_id in ((ids[0], people[0]), (ids[2], people[0]), (ids[1], people[1])):
+    status, _, body = call("POST", "/faces", {"assetId": asset_id, "personId": person_id, "imageWidth": 320, "imageHeight": 240,
+                                              "x": 10, "y": 10, "width": 50, "height": 50}, token=admin)
+    assert status in (200, 201), (status, body)
+status, _, body = call("PUT", f"/assets/{ids[0]}", {"latitude": 43.6532, "longitude": -79.3832}, token=admin)
+assert status == 200, (status, body)
+
+perms = ["user.read", "asset.read", "asset.view", "asset.download", "album.read", "partner.read", "asset.upload", "album.create", "albumAsset.create", "person.read"]
 status, _, key_body = call("POST", "/api-keys", {"name": "contract", "permissions": perms}, token=admin)
 assert status == 201, (status, key_body)
 key = key_body["secret"]
@@ -112,6 +125,13 @@ no_album_writes_key = no_album_writes["secret"]
 for _ in range(60):
     status, _, _ = call("GET", f"/assets/{ids[0]}/thumbnail?size=preview", key=key, raw=True)
     if status == 200:
+        break
+    time.sleep(2)
+
+# So does the place: the location is written beside the photo and read back before it is looked up.
+for _ in range(60):
+    status, _, body = call("GET", f"/assets/{ids[0]}", key=key)
+    if status == 200 and (body.get("exifInfo") or {}).get("city"):
         break
     time.sleep(2)
 
@@ -142,12 +162,19 @@ record("timeline_buckets_partner", f"/timeline/buckets?{query}&userId={partner_i
 album_id = record("albums", "/albums")[0]["id"]
 album_buckets = record("timeline_buckets_album", f"/timeline/buckets?size=MONTH&albumId={album_id}")
 record("timeline_bucket_album", f"/timeline/bucket?size=MONTH&albumId={album_id}&timeBucket={album_buckets[0]['timeBucket']}")
+record("people", "/people?page=1&size=1000&withHidden=false")
+person_query = f"size=MONTH&isTrashed=false&visibility=timeline&personId={people[0]}"
+person_buckets = record("timeline_buckets_person", f"/timeline/buckets?{person_query}")
+record("timeline_bucket_person", f"/timeline/bucket?{person_query}&timeBucket={person_buckets[0]['timeBucket']}")
 record("asset", f"/assets/{ids[0]}")
 record("asset_thumbnail", f"/assets/{ids[0]}/thumbnail?size=preview", raw=True)
 record("asset_original_range", f"/assets/{ids[0]}/original", raw=True, headers={"Range": "bytes=0-99"})
 record("users_me_bad_key", "/users/me", use_key="not-a-key")
 record("partners_without_permission", "/partners?direction=shared-with", use_key=limited_key)
 record("albums_without_permission", "/albums", use_key=limited_key)
+record("people_without_permission", "/people?page=1&size=1000&withHidden=false", use_key=limited_key)
+record("asset_upload_without_permission", "/assets", use_key=limited_key, method="POST",
+       **dict(zip(("send", "headers"), multipart("REFUSED.png", "2026-10-21T10:00:00.000Z", (1, 2, 3)))))
 
 # Uploading into albums. Last, because these change what the listings above return.
 upload_body, upload_headers = multipart("UPLOAD.png", "2026-10-20T10:00:00.000Z", (10, 200, 60))

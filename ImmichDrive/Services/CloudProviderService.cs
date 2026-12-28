@@ -33,6 +33,7 @@ public sealed class CloudProviderService : IDisposable
     // form the callbacks report, so a request can be matched without the drive letter.
     private string _rootPath = "";
     private string[] _uploadPrefixes = [];
+    private string[] _standingUploadFolders = [];
 
     /// <summary>This process: its own deletes and moves (prune, retire) are always allowed.</summary>
     private static readonly int OwnProcessId = Environment.ProcessId;
@@ -55,6 +56,7 @@ public sealed class CloudProviderService : IDisposable
 
         _rootPath = VolumeRelative(syncRootPath);
         _uploadPrefixes = [.. UploadFolders.All.Select(name => _rootPath + "\\" + name + "\\")];
+        _standingUploadFolders = [.. UploadFolders.Standing.Select(name => $"{_rootPath}\\{UploadFolders.Upload}\\{name}")];
 
         _onFetchData = OnFetchData;
         _onCancelFetchData = OnCancelFetchData;
@@ -211,11 +213,15 @@ public sealed class CloudProviderService : IDisposable
         info.ProcessInfo != IntPtr.Zero &&
         Marshal.ReadInt32(info.ProcessInfo, CF_PROCESS_INFO_PROCESS_ID_OFFSET) == OwnProcessId;
 
-    /// <summary>True for a path strictly inside one of the drive's upload folders (not the folder itself).</summary>
+    /// <summary>
+    /// True for a path the user may change: strictly inside an upload folder, and not one of the folders
+    /// that are always there, since their names decide what happens to the files in them.
+    /// </summary>
     private bool IsInUpload(string path)
     {
         string relative = VolumeRelative(path);
-        return _uploadPrefixes.Any(prefix => relative.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        return _uploadPrefixes.Any(prefix => relative.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) &&
+            !_standingUploadFolders.Contains(relative, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>A native path string, or empty for a null pointer.</summary>

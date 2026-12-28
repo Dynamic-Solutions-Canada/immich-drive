@@ -6,15 +6,15 @@ App.xaml ──► MainWindow (invisible host)
                ├── DriveManager                  - orchestrates client + provider + index
                │     ├── CloudProviderService    - cfapi connection + hydration callbacks
                │     ├── SyncRootService          - register/unregister the sync root
-               │     ├── PlaceholderPopulator     - build month + Albums/Favorites/Partners tree
+               │     ├── PlaceholderPopulator     - fill Photos, Albums, Favorites, Explore, Partners
                │     ├── DriveSecurity            - read-only deny ACE + folder icon
-               │     ├── UploadService (one each)  - watch Upload\ and Upload Albums\, POST drops to Immich
-               │     │     └── AlbumFiler         - put Upload Albums\ files in the album their folder names
+               │     ├── UploadService            - watch Upload\, POST drops to Immich
+               │     │     └── AlbumFiler         - put Upload\Albums\ files in the album their folder names
                │     └── AssetIndex (SQLite)      - relativePath ⇄ Immich assetId
                └── SettingsWindow (WinUI 3, kit SettingsShell, on demand)
                      ├── HomePage         - status, drive folder, last-updated
                      ├── ConnectionPage   - server URL + API key + Test/Connect/Disconnect
-                     ├── SettingsPage     - kit rows: start with Windows, app theme
+                     ├── SettingsPage     - kit rows (start with Windows, app theme) and the Folders card
                      ├── Our other apps   - apps-promo page
                      └── About            - kit AboutPage, from AboutContent
 
@@ -40,16 +40,28 @@ Registration uses the WinRT `StorageProviderSyncRootManager.Register` (clean, de
 
 ## 3. Folder & file layout (newest first)
 
-Top level under the sync root: month folders named `yyyy-MM MMMM` (e.g. `2026-06 June`), plus `Albums`, `Favorites`, `Partners`, and the writable `Upload` and `Upload Albums` folders.
+```
+Photos\2026\06 - June\                    the user's timeline
+Albums\<album>\
+Favorites\
+Explore\People\<name>\                   named people who aren't hidden
+Explore\Places\<country>\<city>\
+Partners\<name>\2026\06 - June\          each partner's timeline, arranged like Photos
+Upload\Photos\, Upload\Albums\<album>\   the writable part
+```
 
-`PlaceholderPopulator` walks the Immich timeline newest-month-first and, per month bucket:
-- derives the month-folder name from the **bucket's own year/month**, *not* a local-time conversion. Parsing the bucket key as UTC and calling `ToLocalTime()` rolled the month boundary backwards for negative UTC offsets (June's assets landed in a "May" folder), so the date is used as-is.
+The Folders settings choose how `Photos` and `Partners` are arranged (`FolderLayout`): year then month (the default), month only (`2026-06 June`) or year only, with or without month names. They also turn `Explore` off. A drive made by version 0.3.0 or earlier keeps month folders, now inside `Photos`.
+
+`PlaceholderPopulator` runs a pass and hands each part to its owner: `DateFolders` for a timeline, `ExploreFolders`, and `DriveTree.MirrorAsync` for flat folders. `DriveTree` holds what they share: files on disk and index rows kept in step, names, and folder badges. `DateFolders` walks the timeline newest-month-first and, per month bucket:
+- derives the folder name from the **bucket's own year/month**, *not* a local-time conversion. Parsing the bucket key as UTC and calling `ToLocalTime()` rolled the month boundary backwards for negative UTC offsets (June's assets landed in a "May" folder), so the date is used as-is.
 - names each file with the **clean original Immich filename** (sanitized; an id-based stem as a last-resort fallback). There is no timestamp prefix. Because each placeholder carries the asset's real capture time, sorting a folder by Date (descending) in Explorer shows newest-first while the name stays clean for attaching.
 - disambiguates name collisions within a folder by appending ` (2)`, ` (3)`, ….
 
-`Albums\<name>\`, `Favorites\`, and `Partners\<name>\<month>\` mirror the corresponding Immich views; their placeholders share the same asset id as the timeline copy, so thumbnails and hydration work identically. Populate is **self-healing and incremental** (already-indexed assets are skipped, missing placeholders are recreated from the stored size with no network) and **prunes** assets/albums/partners removed from Immich, but only when the relevant fetch succeeded, so a transient network error can never wipe the library. A `LayoutVersion` bump triggers a one-time clean rebuild (carrying the old index's metadata forward to avoid re-enriching the whole library).
+**Folders are moved, not rebuilt,** when the arrangement changes or an older drive is upgraded: a whole month is one folder move, and only a change to or from year folders moves files one by one. Downloaded photos and "Always keep on this device" survive either way.
 
-**Auto-refresh** (`DriveManager`): the newest month bucket is re-polled every ~1 min (catch new phone photos fast) and the whole library every ~15 min. A single lock serializes all populate work so polls never overlap each other or the initial/manual populate.
+`Albums`, `Favorites`, `Explore` and `Partners` mirror the corresponding Immich views; their placeholders share the same asset id as the timeline copy, so thumbnails and hydration work identically. Populate is **self-healing and incremental** (already-indexed assets are skipped, missing placeholders are recreated from the stored size with no network) and **prunes** assets/albums/partners removed from Immich, but only when the relevant fetch succeeded, so a transient network error can never wipe the library. Drives from before layout version 4 get a one-time clean rebuild (carrying the old index's metadata forward to avoid re-enriching the whole library).
+
+**Auto-refresh** (`DriveManager`): the newest month bucket is re-polled every ~1 min (catch new phone photos fast) and the whole library every ~15 min. `Explore\People` takes several requests per person, so it is refreshed about once an hour, and on Refresh. A single lock serializes all populate work so polls never overlap each other or the initial/manual populate.
 
 ## 4. Read-only drive + upload
 
@@ -57,7 +69,7 @@ The drive is **always read-only to the user** (`DriveSecurity`), via an inherite
 
 Write Attributes remains available so Explorer can pin photos and folders. `PinHydrationService` watches these changes, downloads pinned placeholders, and resumes pending downloads after a restart or a temporary connection failure. The drive status reports failed downloads.
 
-The only writable spots are the `Upload` and `Upload Albums` folders (inheritance broken, full control granted). An `UploadService` watches each; a file dropped there is POSTed to Immich (`/api/assets`) and the local copy deleted. In `Upload Albums`, the file is first added to the album its folder names, created when the user owns none by that name ([docs/read-only.md](docs/read-only.md)). Sync is therefore one-way (Immich → PC) for everything the user sees, with the upload folders as the only PC → Immich path. The upload service also updates its folder's Explorer badge: no remaining files means in sync; files still copying, uploading, or left after a failure keep the folder pending. It checks disk contents rather than the upload queue so a failed attempt cannot appear complete.
+The only writable spot is the `Upload` folder (inheritance broken, full control granted), which always holds `Photos` and `Albums`. `UploadService` watches it; a file dropped there is POSTed to Immich (`/api/assets`) and the local copy deleted. In `Upload\Albums`, the file is first added to the album its folder names, created when the user owns none by that name ([docs/read-only.md](docs/read-only.md)). Sync is therefore one-way (Immich → PC) for everything the user sees, with `Upload` as the only PC → Immich path. The upload service also updates the Explorer badges of the folder and its two standing subfolders: no remaining files means in sync; files still copying, uploading, or left after a failure keep the folder pending. It checks disk contents rather than the upload queue so a failed attempt cannot appear complete.
 
 ## 5. Thumbnails without hydration
 
@@ -105,17 +117,19 @@ A mounted drive whose server has vanished is a recoverable state (`DriveStatus.O
 
 **How it's surfaced: passively.** The tray icon swaps to `Resources\ImmichDrive-Offline.ico` (greyscale mark + amber pip; a committed file with no generator since the app icon moved to devkit, see [docs/packaging.md](docs/packaging.md)) and the tooltip says why. The flyout shows a coloured status dot, a plain-language line, and how stale the listing is. **No balloon or toast, no sound, no dialog**: a server that is down for a day must not nag once an hour.
 
+**A missing permission is not an outage.** Immich answers one area with a 403 when the API key lacks its permission, and the rest of the drive keeps working. `KeyPermissions` remembers which areas were refused; the Home and Connection pages show what to add (`MissingPermissionsNotice`), and a folder that can't be filled gets a text file saying why (`PermissionNotes`), because Windows doesn't tell a provider when someone opens a folder. Both go away once the permission works.
+
 ## 9. Where the app writes, and what uninstall leaves
 
 | Location | What | After uninstall (Store install) |
 | --- | --- | --- |
 | Data folder: `%AppData%\ImmichDrive`, redirected into the package's private AppData when installed from the Store | `settings.json` (plus `settings.json.v<n>.bak` after an upgrade, `.bad` if it was unreadable, or `.<UTC time>.reset` after Reset settings), `index.db`, `protected-immich-api-key.dat`, the folder-retire log, the app logs (one file per launch, current plus three older), and `thumbnail-provider.log` (the thumbnail provider's failures, capped at 256 KB plus one `.1`, no paths) | Removed: Windows deletes a package's redirected AppData on uninstall (confirmed on Windows 10 and 11 test VMs, 2026-11-17). |
-| Drive folder: `%UserProfile%\ImmichDrive` by default, or the folder the user chose | Placeholders, any files the user opened (hydrated) or pinned, the two upload folders, the instructions file in `Upload Albums`, and a hidden `desktop.ini` for the folder icon | Windows removes the online-only placeholders when it unregisters the sync root; what remains is the folder tree, `desktop.ini`, any file the user opened (hydrated) or pinned, the instructions file, and anything still in the upload folders, all deletable normally. This holds because the read-only ACE no longer denies delete (docs/read-only.md); measured on a test VM (2026-11-17). A drive last run by an older version (before the ACE was narrowed) keeps the delete-denying ACE until the new version connects it once; uninstalled before that, it is left with placeholders the user can't delete or open, recoverable without admin rights with `icacls <folder> /reset /t`, `attrib -r` recursively, then delete (README, "Uninstall"). |
+| Drive folder: `%UserProfile%\ImmichDrive` by default, or the folder the user chose | Placeholders, any files the user opened (hydrated) or pinned, the `Upload` folder with its instructions file, a note in each folder the API key can't fill, and a hidden `desktop.ini` for the folder icon | Windows removes the online-only placeholders when it unregisters the sync root; what remains is the folder tree, `desktop.ini`, any file the user opened (hydrated) or pinned, the app's text files, and anything still in `Upload`, all deletable normally. This holds because the read-only ACE no longer denies delete (docs/read-only.md); measured on a test VM (2026-11-17). A drive last run by an older version (before the ACE was narrowed) keeps the delete-denying ACE until the new version connects it once; uninstalled before that, it is left with placeholders the user can't delete or open, recoverable without admin rights with `icacls <folder> /reset /t`, `attrib -r` recursively, then delete (README, "Uninstall"). |
 | Sync root registration (Windows `StorageProviderSyncRootManager`) | The Explorer navigation pane entry for the drive | Removed: Windows unregisters the sync root on uninstall (confirmed on Windows 10 and 11 test VMs, 2026-11-17, with the drive connected). |
 | `C:\ProgramData\ImmichDrive` (not redirected) | `location.txt` (the breadcrumb), `ImmichDrive.ico` (stable folder icon). Earlier versions also wrote `thumb.log` here; the app deletes it | Remains. Holds no credentials or photos. |
 | Startup | The MSIX startup task `ImmichDriveAutoStart`; unpackaged dev builds use the per-user `Run` registry value `ImmichDrive` (with `--silent`) instead | The startup task goes with the package. A dev build's `Run` entry remains until the app turns it off. |
 
-Nothing else is written: no other registry keys, no server-side data beyond what the user uploads through the upload folders and the albums that creates, and no telemetry. A dev build that is not packaged writes its data folder to the real `%AppData%\ImmichDrive`, which remains after it is removed.
+Nothing else is written: no other registry keys, no server-side data beyond what the user uploads through `Upload` and the albums that creates, and no telemetry. A dev build that is not packaged writes its data folder to the real `%AppData%\ImmichDrive`, which remains after it is removed.
 
 ## Status
 

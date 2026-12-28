@@ -148,6 +148,22 @@ Maintainer decision (Nov 23, 2026): release 0.2.0 with these open items recorded
 
 Maintainer decision (Nov 30, 2026): release 0.2.1, a patch release, tested on Windows 11 only, and skip the Windows 10 22H2 run. The Windows 11 evidence is the localized Store capture run on Nov 26, 2026, on `windows-dev` (Windows 11, build 26200): a Release dev package of `main` as committed in aa3f7b6 (only docs have changed since) was installed and, in each of the seven listing languages, connected to the fake Immich server from the Connection page and showed Home with the settings navigation, Explorer thumbnails, the tray flyout and the library. The rest of the checklist above was not run for 0.2.1, and nothing was checked on Windows 10 22H2. The decision covers 0.2.1 only; later releases run the checks again.
 
+### Folder organization, Explore and permission notices (checked 2026-12-28, for the release after 0.3.0)
+
+Dev-signed x64 packages in the `win11` test VM, connected to the fake Immich server. Not run on Windows 10.
+
+| Check | Result |
+| --- | --- |
+| Upgrade in place from a 0.3.0 build with a connected drive: month folders move into `Photos`, a kept month (13 files) and an opened photo stay downloaded, and a file waiting in `Upload Albums` moves to `Upload\Albums` | Pass |
+| Settings: month, then year and month, then year only, and back. Cancel changes nothing; downloads stay | Pass. A folder's own "Always keep" is lost by going through year only, because the folder goes away; its files keep theirs |
+| `Photos`, a date folder and `Explore\People` refuse a new file before and after the moves; `Upload\Photos`, `Upload\Albums` and date folders refuse a rename | Pass |
+| A key without people, partner and album-upload permissions: the notice on Home and Connection, and a note in each empty folder. After the permissions are granted, Check again removes both, fills the folders and uploads the waiting file | Pass |
+| Uploads from `Upload\Photos`, `Upload` itself and `Upload\Albums\Rome`; the badges are in sync again within about 4 seconds | Pass |
+| Turning Explore off removes it; thumbnails and opening a file at the new paths; a fresh install starts with year and month | Pass |
+| Uninstall leaves only downloaded photos and folders, which delete normally | Pass |
+
+The drive's top folder reports "pending" to Windows even when everything in it is in sync. 0.3.0 does the same.
+
 ### 0.3.0 release candidate (checked 2026-12-22 and 2026-12-23)
 
 The checks cover what changed: the upload folders. Both ran dev-signed x64 packages in the windows-build-tools test VMs, connected to the fake Immich server.

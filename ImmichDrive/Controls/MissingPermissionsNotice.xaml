@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Which Immich permissions the API key lacks, what each is for, and how to add them. Collapsed when
+     none are missing or the user has closed it. Shown on Home and Connection. -->
+<UserControl
+    x:Class="ImmichDrive.Controls.MissingPermissionsNotice"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l10n="using:WinUIAppKit.Localization">
+    <InfoBar x:Name="Bar" IsOpen="False" Severity="Informational" CloseButtonClick="Bar_CloseButtonClick">
+        <InfoBar.Content>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+                <Button Click="OpenImmich_Click" l10n:Localize.Content="permission.open-immich" />
+                <Button x:Name="CheckButton" Click="Check_Click" l10n:Localize.Content="permission.check-again" />
+            </StackPanel>
+        </InfoBar.Content>
+    </InfoBar>
+</UserControl>

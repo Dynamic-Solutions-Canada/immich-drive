@@ -22,6 +22,15 @@ public sealed class ImmichAsset
     /// <summary>Original size in bytes, if known (0 = unknown until /assets/{id} is fetched).</summary>
     public long FileSizeBytes { get; set; }
 
+    /// <summary>The city Immich found from the photo's location, or null.</summary>
+    public string? City { get; set; }
+
+    /// <summary>The country Immich found from the photo's location, in English, or null. Can be set without a city.</summary>
+    public string? Country { get; set; }
+
+    /// <summary>True for a photo archived in Immich, which its Explore page leaves out.</summary>
+    public bool IsArchived { get; set; }
+
     public bool IsVideo => string.Equals(Type, "VIDEO", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>

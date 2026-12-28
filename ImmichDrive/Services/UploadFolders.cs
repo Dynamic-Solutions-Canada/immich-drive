@@ -3,22 +3,37 @@ using System.IO;
 namespace ImmichDrive.Services;
 
 /// <summary>
-/// The drive's writable folders, and the rules every part of the app shares about them: which paths
-/// belong to one, which files in them are waiting to be uploaded, and which album a file's folder
+/// The drive's writable <c>Upload</c> folder, and the rules every part of the app shares about it: which
+/// paths belong to it, which files in it are waiting to be uploaded, and which album a file's folder
 /// means. Everything else in the drive is a read-only mirror. See <c>docs/read-only.md</c>.
 /// </summary>
 internal static class UploadFolders
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
-    /// <summary>Files dropped here are uploaded without an album.</summary>
+    /// <summary>
+    /// The writable folder. Anything dropped in it is uploaded, without an album unless it is in
+    /// <see cref="Albums"/>.
+    /// </summary>
     public const string Upload = "Upload";
 
-    /// <summary>Files dropped here are uploaded and added to the album their folder names.</summary>
-    public const string UploadAlbums = "Upload Albums";
+    /// <summary>Inside <see cref="Upload"/>: files here are uploaded without an album.</summary>
+    public const string Photos = "Photos";
 
-    /// <summary>The instructions the app keeps in <see cref="UploadAlbums"/>. Never uploaded.</summary>
-    public const string ReadMeFileName = "How to upload to albums.txt";
+    /// <summary>Inside <see cref="Upload"/>: files here are also added to the album their folder names.</summary>
+    public const string Albums = "Albums";
+
+    /// <summary>
+    /// Where version 0.3.0 kept <see cref="Albums"/>, at the top of the drive. Still treated as
+    /// writable, because it stays for as long as it holds a file that couldn't be moved.
+    /// </summary>
+    public const string LegacyAlbums = "Upload Albums";
+
+    /// <summary>The instructions the app keeps in <see cref="Upload"/>. Never uploaded.</summary>
+    public const string ReadMeFileName = "How to upload.txt";
+
+    /// <summary>The instructions version 0.3.0 kept in <see cref="LegacyAlbums"/>. Never uploaded either.</summary>
+    private const string LegacyReadMeFileName = "How to upload to albums.txt";
 
     /// <summary>Files Windows keeps in a folder for itself: its appearance and cached thumbnails.</summary>
     private static readonly string[] SystemFileNames = ["desktop.ini", "Thumbs.db"];
@@ -26,8 +41,18 @@ internal static class UploadFolders
     /// <summary>Joins nested folder names into one album name; Immich has no nested albums.</summary>
     private const string AlbumNameSeparator = " - ";
 
-    /// <summary>Every writable folder, by its name directly under the sync root.</summary>
-    public static IReadOnlyList<string> All { get; } = [Upload, UploadAlbums];
+    /// <summary>Connecting and a sync can both reach for the old albums folder.</summary>
+    private static readonly Lock LegacyLock = new();
+
+    /// <summary>Every writable folder that can exist, by its name directly under the sync root.</summary>
+    public static IReadOnlyList<string> All { get; } = [Upload, LegacyAlbums];
+
+    /// <summary>The folders that are always in <see cref="Upload"/>, even when empty.</summary>
+    public static IReadOnlyList<string> Standing { get; } = [Photos, Albums];
+
+    /// <summary>True when <paramref name="folder"/> is one of the <see cref="Standing"/> folders.</summary>
+    public static bool IsStanding(string uploadDir, string folder) =>
+        Standing.Any(name => folder.Equals(Path.Combine(uploadDir, name), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>True when <paramref name="path"/> is one of the writable folders itself.</summary>
     public static bool IsUploadFolder(string syncRoot, string path) =>
@@ -40,7 +65,9 @@ internal static class UploadFolders
 
     /// <summary>True for the app's own instructions file, wherever the user may have moved it.</summary>
     public static bool IsReadMe(string path) =>
-        Path.GetFileName(path).Equals(ReadMeFileName, StringComparison.OrdinalIgnoreCase);
+        Path.GetFileName(path) is var name &&
+        (name.Equals(ReadMeFileName, StringComparison.OrdinalIgnoreCase) ||
+            name.Equals(LegacyReadMeFileName, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// True for a file Windows made for a folder rather than one the user put there. Immich refuses
@@ -60,16 +87,16 @@ internal static class UploadFolders
         Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(IsUpload);
 
     /// <summary>
-    /// The album for a file in <see cref="UploadAlbums"/>: the names of the folders it is in, outermost
-    /// first, joined with " - " ("Trips\Paris" gives "Trips - Paris"). Null for a file directly in
-    /// <paramref name="uploadDir"/>, which has no album.
+    /// The album for a file waiting in <paramref name="uploadDir"/>: inside <see cref="Albums"/>, the
+    /// names of the folders it is in, outermost first, joined with " - " ("Albums\Trips\Paris" gives
+    /// "Trips - Paris"). Null for a file directly in <see cref="Albums"/>, or anywhere else.
     /// </summary>
     public static string? AlbumNameFor(string uploadDir, string filePath)
     {
-        string relative = Path.GetRelativePath(uploadDir, Path.GetDirectoryName(filePath)!);
-        return relative == "."
+        string[] folders = Path.GetRelativePath(uploadDir, Path.GetDirectoryName(filePath)!).Split(Path.DirectorySeparatorChar);
+        return folders.Length < 2 || !folders[0].Equals(Albums, StringComparison.OrdinalIgnoreCase)
             ? null
-            : string.Join(AlbumNameSeparator, relative.Split(Path.DirectorySeparatorChar).Select(name => name.Trim()));
+            : string.Join(AlbumNameSeparator, folders.Skip(1).Select(name => name.Trim()));
     }
 
     /// <summary>
@@ -79,30 +106,84 @@ internal static class UploadFolders
     /// </summary>
     public static bool MovePendingFiles(string oldRoot, string newRoot)
     {
-        bool allMoved = true;
-        foreach (string name in All)
+        // Both are always tried, whatever happens to the first.
+        bool moved = MoveFiles(Path.Combine(oldRoot, Upload), Path.Combine(newRoot, Upload));
+        return MoveFiles(Path.Combine(oldRoot, LegacyAlbums), Path.Combine(newRoot, Upload, Albums)) && moved;
+    }
+
+    /// <summary>
+    /// Replaces version 0.3.0's <see cref="LegacyAlbums"/> folder: its waiting files go to
+    /// <see cref="Albums"/>, and the folder is removed once none are left. Does nothing when there is no
+    /// such folder. Never throws. Called at connect and before every full sync, so a file that couldn't
+    /// be moved, or was dropped there since, is tried again.
+    /// </summary>
+    public static void MoveLegacyAlbums(string root)
+    {
+        lock (LegacyLock)
         {
-            string oldFolder = Path.Combine(oldRoot, name);
+            string legacy = Path.Combine(root, LegacyAlbums);
+            if (!Directory.Exists(legacy) || !MoveFiles(legacy, Path.Combine(root, Upload, Albums)))
+            {
+                return;
+            }
+
             try
             {
-                if (!Directory.Exists(oldFolder))
-                {
-                    continue;
-                }
-
-                foreach (string file in PendingFiles(oldFolder).ToList())
-                {
-                    allMoved &= MoveToFreeName(file, Path.Combine(newRoot, name, Path.GetRelativePath(oldFolder, file)));
-                }
+                RemoveWithoutUploads(legacy);
+                Logger.Info("Replaced {0} with {1}", LegacyAlbums, Path.Combine(Upload, Albums));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Logger.Warn(ex, "Rescuing pending uploads from {0} failed", oldFolder);
-                allMoved = false;
+                Logger.Warn(ex, "Removing the old {0} folder failed", LegacyAlbums);
             }
         }
+    }
 
-        return allMoved;
+    /// <summary>
+    /// Removes a folder that holds only the app's instructions, Windows' own files and empty folders.
+    /// Deletes those by name and each folder only once it is empty, so a file the user drops in
+    /// meanwhile, which may be their only copy, stops this with an <see cref="IOException"/> instead of
+    /// being deleted.
+    /// </summary>
+    private static void RemoveWithoutUploads(string folder)
+    {
+        foreach (string file in Directory.GetFiles(folder).Where(file => !IsUpload(file)))
+        {
+            File.SetAttributes(file, FileAttributes.Normal);
+            File.Delete(file);
+        }
+
+        foreach (string child in Directory.GetDirectories(folder))
+        {
+            RemoveWithoutUploads(child);
+        }
+
+        // Explorer marks a folder that has a desktop.ini read-only, which blocks deleting it.
+        new DirectoryInfo(folder).Attributes &= ~FileAttributes.ReadOnly;
+        Directory.Delete(folder);
+    }
+
+    /// <summary>Moves the waiting files in one folder to another, keeping their subfolders. False when any is left.</summary>
+    private static bool MoveFiles(string oldFolder, string newFolder)
+    {
+        try
+        {
+            bool allMoved = true;
+            if (Directory.Exists(oldFolder))
+            {
+                foreach (string file in PendingFiles(oldFolder).ToList())
+                {
+                    allMoved &= MoveToFreeName(file, Path.Combine(newFolder, Path.GetRelativePath(oldFolder, file)));
+                }
+            }
+
+            return allMoved;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Rescuing pending uploads from {0} failed", oldFolder);
+            return false;
+        }
     }
 
     /// <summary>

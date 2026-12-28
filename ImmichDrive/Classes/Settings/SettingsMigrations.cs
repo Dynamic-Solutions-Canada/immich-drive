@@ -14,6 +14,7 @@ public static class SettingsMigrations
     public static IReadOnlyList<Action<JsonObject>> Steps { get; } =
     [
         ToVersion1,
+        ToVersion2,
     ];
 
     /// <summary>
@@ -40,6 +41,19 @@ public static class SettingsMigrations
         }
 
         root.Remove("Startup");
+    }
+
+    /// <summary>
+    /// 1 to 2: the date folders can be arranged. New installs get years with months inside, but someone
+    /// who already has a drive (its layout revision is set) keeps the month folders they know.
+    /// </summary>
+    private static void ToVersion2(JsonObject root)
+    {
+        const int byMonth = 1;   // FolderOrganization.Month
+        if (root["LayoutVersion"] is JsonValue value && value.TryGetValue(out int revision) && revision > 0)
+        {
+            root["FolderOrganization"] = byMonth;
+        }
     }
 
     /// <summary>Removes a numeric field and returns its value, or 0 when absent or not a number.</summary>

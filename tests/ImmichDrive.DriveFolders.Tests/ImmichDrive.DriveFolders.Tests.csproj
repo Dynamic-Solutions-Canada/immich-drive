@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The index is the app's real SQLite one, in a temporary folder. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../ImmichDrive/Models/ImmichAsset.cs" Link="Linked/ImmichAsset.cs" />
+    <Compile Include="../../ImmichDrive/Services/AssetIndex.cs" Link="Linked/AssetIndex.cs" />
+    <Compile Include="../../ImmichDrive/Services/ClientCertificates.cs" Link="Linked/ClientCertificates.cs" />
+    <Compile Include="../../ImmichDrive/Services/DateFolders.cs" Link="Linked/DateFolders.cs" />
+    <Compile Include="../../ImmichDrive/Services/DriveFolders.cs" Link="Linked/DriveFolders.cs" />
+    <Compile Include="../../ImmichDrive/Services/DriveTextFile.cs" Link="Linked/DriveTextFile.cs" />
+    <Compile Include="../../ImmichDrive/Services/DriveTree.cs" Link="Linked/DriveTree.cs" />
+    <Compile Include="../../ImmichDrive/Services/ExploreFolders.cs" Link="Linked/ExploreFolders.cs" />
+    <Compile Include="../../ImmichDrive/Services/FolderLayout.cs" Link="Linked/FolderLayout.cs" />
+    <Compile Include="../../ImmichDrive/Services/ImmichClient.cs" Link="Linked/ImmichClient.cs" />
+    <Compile Include="../../ImmichDrive/Services/KeyPermissions.cs" Link="Linked/KeyPermissions.cs" />
+    <Compile Include="../../ImmichDrive/Services/PermissionNotes.cs" Link="Linked/PermissionNotes.cs" />
+    <Compile Include="../../ImmichDrive/Services/PinState.cs" Link="Linked/PinState.cs" />
+    <Compile Include="../../ImmichDrive/Services/PlaceholderPopulator.cs" Link="Linked/PlaceholderPopulator.cs" />
+    <Compile Include="../../ImmichDrive/Services/SharedPaths.cs" Link="Linked/SharedPaths.cs" />
+    <Compile Include="../../ImmichDrive/Services/UploadFolders.cs" Link="Linked/UploadFolders.cs" />
+  </ItemGroup>
+</Project>

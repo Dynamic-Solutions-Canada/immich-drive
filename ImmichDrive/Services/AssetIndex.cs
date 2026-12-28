@@ -32,7 +32,9 @@ public sealed class AssetIndex
         var c = new SqliteConnection(_connectionString);
         c.Open();
         using var pragma = c.CreateCommand();
-        pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=2000;";
+        // NORMAL skips a disk flush per write. A power cut can lose the last rows, never corrupt the
+        // file, and the next sync puts lost rows back.
+        pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=2000;";
         pragma.ExecuteNonQuery();
         return c;
     }
@@ -75,7 +77,7 @@ public sealed class AssetIndex
         tx.Commit();
     }
 
-    /// <summary>All indexed placeholder rows for an asset (0, 1, or 2: month + Recent).</summary>
+    /// <summary>Every indexed placeholder of an asset: its date folder, and any album, person or place it is in.</summary>
     public List<(string RelPath, long Size, bool IsVideo)> RowsForAsset(string assetId)
     {
         var list = new List<(string, long, bool)>();
@@ -120,6 +122,59 @@ public sealed class AssetIndex
     {
         var (lo, hi) = PrefixRange(prefix);
         return RowsWhere("rel_path >= $lo AND rel_path < $hi", lo, hi);
+    }
+
+    /// <summary>The rows directly inside a folder, not in its subfolders. Used while building the drive.</summary>
+    public List<(string RelPath, string AssetId, long Size)> RowsIn(string folder)
+    {
+        string prefix = Normalize(folder) + "\\";
+        var (lo, hi) = PrefixRange(prefix);
+        var list = new List<(string, string, long)>();
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT rel_path, asset_id, size FROM assets WHERE rel_path >= $lo AND rel_path < $hi;";
+        cmd.Parameters.AddWithValue("$lo", lo);
+        cmd.Parameters.AddWithValue("$hi", hi);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            string path = r.GetString(0);
+            if (path.IndexOf('\\', prefix.Length) < 0)
+            {
+                list.Add((path, r.GetString(1), r.GetInt64(2)));
+            }
+        }
+
+        return list;
+    }
+
+    /// <summary>Records that one file moved, replacing any row already at the new path.</summary>
+    public void MoveFile(string oldPath, string newPath)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE OR REPLACE assets SET rel_path = $new WHERE rel_path = $old;";
+        cmd.Parameters.AddWithValue("$old", Normalize(oldPath));
+        cmd.Parameters.AddWithValue("$new", Normalize(newPath));
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Records that a folder moved with everything in it.</summary>
+    public void MoveFolder(string oldFolder, string newFolder)
+    {
+        string oldPrefix = Normalize(oldFolder) + "\\";
+        var (lo, hi) = PrefixRange(oldPrefix);
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = """
+            UPDATE OR REPLACE assets SET rel_path = $new || substr(rel_path, length($old) + 1)
+            WHERE rel_path >= $lo AND rel_path < $hi;
+            """;
+        cmd.Parameters.AddWithValue("$old", oldPrefix);
+        cmd.Parameters.AddWithValue("$new", Normalize(newFolder) + "\\");
+        cmd.Parameters.AddWithValue("$lo", lo);
+        cmd.Parameters.AddWithValue("$hi", hi);
+        cmd.ExecuteNonQuery();
     }
 
     /// <summary>All (relPath, assetId) rows whose path does NOT start with the prefix (e.g. timeline = not under Albums\).</summary>

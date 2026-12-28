@@ -78,7 +78,8 @@ public static class SettingsManager
     /// <para>
     /// What resets is the user's preferences: theme, language and the settings window's placement. The
     /// drive's connection and bookkeeping carry over (server URL, client certificate, drive folder, connected flag, layout
-    /// and registration versions, last sync, last known version): clearing them would leave the sync
+    /// and registration versions, last sync, last known version), and so do the folder choices, because
+    /// resetting those would rearrange the drive: clearing them would leave the sync
     /// root registered at a folder the app no longer knows and force a full rebuild, and the
     /// Connection page's Disconnect is how a user drops the drive. Start with Windows is Windows' state
     /// and the API key is in the protected store, so neither is touched.
@@ -100,6 +101,9 @@ public static class SettingsManager
         _current.LayoutVersion = drive.LayoutVersion;
         _current.RegisteredVersion = drive.RegisteredVersion;
         _current.LastKnownVersion = drive.LastKnownVersion;
+        _current.FolderOrganization = drive.FolderOrganization;
+        _current.ShowMonthNames = drive.ShowMonthNames;
+        _current.ShowExplore = drive.ShowExplore;
         _current.CompleteInitialization();
 
         Logger.Info("Settings reset; previous file kept at {Backup}", result.BackupPath);
