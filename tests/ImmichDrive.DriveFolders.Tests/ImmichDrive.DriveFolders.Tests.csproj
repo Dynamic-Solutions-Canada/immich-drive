@@ -6,8 +6,6 @@
   <ItemGroup>
     <!-- The index is the app's real SQLite one, in a temporary folder. -->
     <PackageReference Include="Microsoft.Data.Sqlite" />
-    <!-- The same SQLite as the app: ImmichDrive.csproj says why this advisory is suppressed and when to remove it. -->
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-2m69-gcr7-jv3q" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../ImmichDrive/Models/ImmichAsset.cs" Link="Linked/ImmichAsset.cs" />

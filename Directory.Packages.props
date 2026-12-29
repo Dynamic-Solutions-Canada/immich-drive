@@ -9,6 +9,6 @@
   <!-- This app's own packages. -->
   <ItemGroup>
     <!-- Local asset index (relativePath to Immich asset id), in the app and the thumbnail provider. -->
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.9" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
   </ItemGroup>
 </Project>
