@@ -6,6 +6,9 @@ namespace ImmichDrive.Services;
 /// </summary>
 internal static class DriveFolders
 {
+    /// <summary>The drive's name in File Explorer.</summary>
+    public const string DriveName = "ImmichDrive";
+
     /// <summary>The user's own library by date, as in Immich's Photos view.</summary>
     public const string Photos = "Photos";
     public const string Albums = "Albums";

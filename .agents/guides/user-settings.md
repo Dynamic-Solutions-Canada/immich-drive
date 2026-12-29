@@ -32,7 +32,7 @@
 | `LayoutVersion` | On-disk layout/naming revision; a bump triggers a one-time clean rebuild. |
 | `RegisteredVersion` | App version the sync root was last registered with; a change re-registers to refresh the icon. |
 | `FolderOrganization` | How the date folders in `Photos` and `Partners` are arranged: 0 = year then month (default), 1 = month, 2 = year. An unknown value becomes the default. Schema step 2 sets 1 for a drive that already existed. |
-| `ShowMonthNames` | Adds the month's English name to those folders (default true). |
+| `ShowMonthNames` | Adds the month's English name to those folders (default true). Settings offers it and `FolderOrganization` as one list. |
 | `ShowExplore` | Whether the drive has an `Explore` folder (default true). |
 | `DismissedPermissions` | The missing permissions the user has closed the notice about, comma-separated. Closing it adds to them, so it returns only for others. |
 | `AppTheme` | 0 = system, 1 = light, 2 = dark (the kit's `AppThemeChoice`); its side-effect applies it to every window. |

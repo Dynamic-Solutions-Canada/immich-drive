@@ -1,4 +1,5 @@
 using ImmichDrive.Classes.Settings;
+using ImmichDrive.Controls;
 using ImmichDrive.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -15,6 +16,9 @@ namespace ImmichDrive.Pages;
 /// </summary>
 public sealed partial class SettingsPage : Page
 {
+    /// <summary>The ways to arrange the date folders, in the order of the list.</summary>
+    private readonly FolderArrangementChoice[] _arrangements = FolderArrangementChoice.CreateAll();
+
     /// <summary>True while code sets the folder controls, so their events don't count as the user's.</summary>
     private bool _showingFolders;
 
@@ -48,31 +52,42 @@ public sealed partial class SettingsPage : Page
         // Shown once, on the launch that found the settings file unreadable (CONF-2, UI-15).
         NoticeHost.Content = App.TakeResetNotice();
 
+        foreach (var choice in _arrangements)
+        {
+            OrganizeCombo.Items.Add(choice.Item);
+        }
+
         ShowFolders();
-        Loaded += (_, _) => UiText.Changed += ShowExample;
-        Unloaded += (_, _) => UiText.Changed -= ShowExample;
+        Loaded += (_, _) => UiText.Changed += RelabelFolders;
+        Unloaded += (_, _) => UiText.Changed -= RelabelFolders;
     }
 
     /// <summary>Sets the folder controls to what is saved.</summary>
     private void ShowFolders()
     {
-        var settings = SettingsManager.Current;
         _showingFolders = true;
-        OrganizeCombo.SelectedIndex = (int)settings.FolderOrganization;
-        MonthNamesSwitch.IsOn = settings.ShowMonthNames;
-        MonthNamesSwitch.IsEnabled = settings.FolderOrganization != FolderOrganization.Year;
-        ExploreSwitch.IsOn = settings.ShowExplore;
+        OrganizeCombo.SelectedIndex = SavedArrangement;
+        ExploreSwitch.IsOn = SettingsManager.Current.ShowExplore;
         _showingFolders = false;
-        ShowExample();
     }
 
-    /// <summary>The choice in the controls, which may not be saved yet.</summary>
-    private FolderLayout ChosenLayout => new((FolderOrganization)OrganizeCombo.SelectedIndex, MonthNamesSwitch.IsOn);
+    /// <summary>The saved arrangement's place in the list.</summary>
+    private int SavedArrangement
+    {
+        get
+        {
+            var settings = SettingsManager.Current;
+            return Array.FindIndex(_arrangements, choice => choice.Matches(settings.FolderOrganization, settings.ShowMonthNames));
+        }
+    }
 
-    /// <summary>Shows where this month's photos go with the choice in the controls.</summary>
-    private void ShowExample() =>
-        FolderExample.Text = UiText.Format("settings.folders-example",
-            ("folder", $"{DriveFolders.Photos}\\{ChosenLayout.FolderFor(DateTimeOffset.Now)}"));
+    private void RelabelFolders()
+    {
+        foreach (var choice in _arrangements)
+        {
+            choice.Relabel();
+        }
+    }
 
     /// <summary>
     /// Another arrangement for the date folders. Asks first when there is a drive, because its folders
@@ -81,27 +96,21 @@ public sealed partial class SettingsPage : Page
     private async void Folders_Changed(object sender, RoutedEventArgs e)
     {
         // SelectedIndex is -1 while the page loads.
-        if (_showingFolders || OrganizeCombo.SelectedIndex < 0)
+        int chosen = OrganizeCombo.SelectedIndex;
+        if (_showingFolders || chosen < 0 || chosen == SavedArrangement)
         {
             return;
         }
 
-        var layout = ChosenLayout;
         var settings = SettingsManager.Current;
-        if (layout == new FolderLayout(settings.FolderOrganization, settings.ShowMonthNames))
-        {
-            return;
-        }
-
-        ShowExample();
         if (settings.Connected && !await ConfirmMoveAsync())
         {
             ShowFolders();
             return;
         }
 
-        settings.FolderOrganization = layout.Organization;
-        settings.ShowMonthNames = layout.ShowMonthNames;
+        settings.FolderOrganization = _arrangements[chosen].Arrangement.Organization;
+        settings.ShowMonthNames = _arrangements[chosen].Arrangement.ShowMonthNames;
         SettingsManager.SaveSettings();
         ShowFolders();
         DriveManager.Current.Refresh();

@@ -82,7 +82,7 @@ public static class SyncRootService
             // Explorer nav-pane label matches the installed app. The Store listing uses
             // "Drive for Immich", but existing sync roots already show "ImmichDrive".
             // Only applied on a fresh registration (see the forceRefresh guard above).
-            DisplayNameResource = "ImmichDrive",
+            DisplayNameResource = DriveFolders.DriveName,
             IconResource = iconResource,                 // e.g. "C:\\...\\ImmichDrive.exe,0"
             Version = "1.0",
             ProviderId = ProviderId,
