@@ -16,7 +16,7 @@ internal sealed class StubLibrary : IDisposable
     public sealed record Photo(string Id, string Taken, string? Name = null, string Owner = Me, bool Favorite = false,
         string? Album = null, string[]? People = null, string? City = null, string? Country = null, string Visibility = "timeline");
 
-    private readonly HttpListener _listener = new();
+    private readonly HttpListener _listener;
 
     public string Url { get; }
     public List<Photo> Photos { get; } = [];
@@ -41,11 +41,32 @@ internal sealed class StubLibrary : IDisposable
 
     public StubLibrary()
     {
-        int port = Random.Shared.Next(20000, 60000);
-        Url = $"http://127.0.0.1:{port}";
-        _listener.Prefixes.Add(Url + "/");
-        _listener.Start();
+        (_listener, Url) = StartOnFreePort();
         _ = ServeAsync();
+    }
+
+    /// <summary>
+    /// Starts a listener on a random local port. HttpListener can't ask the system for a free one, so a port that
+    /// something else holds is skipped; the last failure is thrown when ten in a row are taken.
+    /// </summary>
+    private static (HttpListener Listener, string Url) StartOnFreePort()
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            string url = $"http://127.0.0.1:{Random.Shared.Next(20000, 60000)}";
+            var listener = new HttpListener();
+            listener.Prefixes.Add(url + "/");
+
+            try
+            {
+                listener.Start();
+                return (listener, url);
+            }
+            catch (HttpListenerException) when (attempt < 10)
+            {
+                listener.Close();
+            }
+        }
     }
 
     public void Dispose() => _listener.Close();
