@@ -207,10 +207,11 @@ Clear-Focus $window 1020 85
 Save-DesktopCapture '00-home-dark' $window
 
 Select-Page $window 'NavConnection'
-# End the window just below the permissions note, or just above it when it does not fit. How tall the
-# list is depends on the language, and at a fixed height the drive folder's header, or half of the
-# note, would show at the bottom edge. The renderer's 1366 x 768 crop needs a 24-pixel margin, so 720
-# is the tallest window it takes; measure in a taller one, so the note is on screen.
+# End the window just below the permissions note, just above it, or between two rows of the permission
+# list: the lowest of these that fits. How tall the list is depends on the language, and at a fixed
+# height half of a row or of the note would show at the bottom edge. The renderer's 1366 x 768 crop
+# needs a 24-pixel margin, so 720 is the tallest window it takes; measure in a taller one, so the note
+# is on screen.
 $maxHeight = Px 720
 Set-WindowCentered $window (Px 1100) (Px 780)
 Start-Sleep -Seconds 1
@@ -218,14 +219,20 @@ $note = Find-ById $window 'NotNeededText'
 if (-not $note) { throw 'No NotNeededText on the Connection page' }
 $frame = Get-WindowFrame $window
 $noteBox = $note.Current.BoundingRectangle
-$height = [int]($noteBox.Bottom - $frame.Y + (Px 9))
-Write-Output "connection window: $height px of $maxHeight"
-if ($height -gt $maxHeight) {
-    # The list is too long for the note as well: end the window between the two.
-    $height = [int]($noteBox.Y - $frame.Y - (Px 4))
-    Write-Output "connection window: the note does not fit, so it ends above it at $height px"
-    if ($height -gt $maxHeight) { throw "The permission list does not fit: $height px of $maxHeight" }
+$ends = @(($noteBox.Bottom + (Px 9)), ($noteBox.Y - (Px 4)))
+# The rows from the bottom up, found by their permission, which is the same in every language. A
+# permission's text sits 6 pixels inside its box, and the gap above the box is 6 pixels.
+$texts = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition(
+    [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)))
+foreach ($permission in 'album.create', 'asset.upload', 'person.read') {
+    $row = $texts | Where-Object { $_.Current.Name.StartsWith($permission) } | Select-Object -First 1
+    if (-not $row) { throw "No $permission row on the Connection page" }
+    $ends += $row.Current.BoundingRectangle.Y - (Px 9)
 }
+$heights = $ends | ForEach-Object { [int]($_ - $frame.Y) }
+$height = $heights | Where-Object { $_ -le $maxHeight } | Select-Object -First 1
+Write-Output "connection window: $height px of $maxHeight, from $($heights -join ', ')"
+if (-not $height) { throw "The permission list does not fit in $maxHeight px" }
 Set-WindowCentered $window (Px 1100) $height
 Start-Sleep -Seconds 1
 Clear-Focus $window 1020 85

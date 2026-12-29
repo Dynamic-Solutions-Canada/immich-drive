@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-  <img src="store-assets/microsoft/screenshots/en-US/00-hero-dark.png" alt="ImmichDrive's name and the headline &quot;Your Immich photos, right in File Explorer.&quot; on a gold panel, beside File Explorer, enlarged, showing the drive's 2026-08 August folder: landscape and seaside photos with real thumbnails, each marked as an online-only file." width="760">
+  <img src="store-assets/microsoft/screenshots/en-US/00-hero-dark.png" alt="ImmichDrive's name and the headline &quot;Your Immich photos, right in File Explorer.&quot; on a gold panel, beside File Explorer, enlarged, showing the drive's August 2026 folder: landscape and seaside photos with real thumbnails, each marked as an online-only file." width="760">
 </p>
 
 <p align="center">
-  <img src="store-assets/web/screenshots/01-explorer-library-dark.png" alt="The library in File Explorer: date folders plus Albums, Favorites, Partners, Upload and Upload Albums" width="250">
+  <img src="store-assets/web/screenshots/01-explorer-library-dark.png" alt="The library in File Explorer: the Albums, Explore, Favorites, Partners, Photos and Upload folders" width="250">
   &nbsp;
   <img src="store-assets/web/screenshots/02-home-dark.png" alt="ImmichDrive's Home page in the dark theme: Online, connected as Alex Rivera, the drive folder C:\ImmichDrive with the time it was last updated, and Open drive folder and Refresh buttons." width="250">
   &nbsp;
