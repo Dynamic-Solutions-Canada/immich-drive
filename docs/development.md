@@ -148,6 +148,21 @@ Maintainer decision (Nov 23, 2026): release 0.2.0 with these open items recorded
 
 Maintainer decision (Nov 30, 2026): release 0.2.1, a patch release, tested on Windows 11 only, and skip the Windows 10 22H2 run. The Windows 11 evidence is the localized Store capture run on Nov 26, 2026, on `windows-dev` (Windows 11, build 26200): a Release dev package of `main` as committed in aa3f7b6 (only docs have changed since) was installed and, in each of the seven listing languages, connected to the fake Immich server from the Connection page and showed Home with the settings navigation, Explorer thumbnails, the tray flyout and the library. The rest of the checklist above was not run for 0.2.1, and nothing was checked on Windows 10 22H2. The decision covers 0.2.1 only; later releases run the checks again.
 
+### 0.4.1 release candidate (checked 2026-12-29)
+
+The checks cover what changed: the list of folder arrangements in Settings, and the text of a closed list after a language change. Dev-signed x64 packages in the windows-build-tools test VMs, connected to the fake Immich server where a drive is needed. The drive checks ran on 0.4.0.4, the build at 87583eb.
+
+| Check | Windows 11 (`win11`, build 26200) | Windows 10 22H2 (`win10`, build 19045) |
+| --- | --- | --- |
+| A fresh install connects and starts with year and month, with month names | Pass | Pass |
+| Each of the five arrangements asks first, moves the folders, keeps all 41 files and an opened photo downloaded, refuses a new file, and shows in the closed list | Pass | Pass |
+| Cancel changes neither the folders nor the list | Pass | Pass |
+| Each combination of saved settings opens on the right arrangement, without a drive | Pass | Not run |
+| The descriptions and the App theme setting follow a language change without opening the list | Pass | Not run |
+| The open list is readable in high contrast | Pass | Not run |
+
+Not run on either system: an upgrade in place from 0.4.0 (neither the settings file nor the folder layout changed), the Store-signed package, and the rest of the checklist above.
+
 ### 0.4.0 release candidate (checked 2026-12-28)
 
 Dev-signed x64 packages in the windows-build-tools test VMs, connected to the fake Immich server. The first table ran on Windows 11 with a build from before the review fixes and the move to winui-app-kit v5.3.0. The second ran on Windows 10 22H2 (`win10`, build 19045.6456) with 0.3.0.5, the build at acfb3bc, and repeats the first.
