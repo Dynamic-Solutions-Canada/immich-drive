@@ -56,7 +56,7 @@ It is not Immich. It proves ImmichDrive's Windows-side behaviour (placeholders, 
 
 ## Use
 
-The test VMs run on the Proxmox server, which cannot reach this machine, so the fake runs here and `vm-link.sh` carries it into the guest: the fake listens on this machine's loopback (`127.0.0.1:2283`), and an SSH reverse tunnel into the guest (Windows OpenSSH allows them on its loopback) makes it the guest's own `127.0.0.1:2283`. Nothing is published beyond this machine and nothing changes on the Proxmox server. Start the VM first (`vm/remote.sh up win10` in windows-build-tools), then, from the repo root:
+The test VMs run on the Proxmox server, which cannot reach this machine, so the fake runs here and `vm-link.sh` carries it into the guest: the fake listens on this machine's loopback (`127.0.0.1:2283`), and an SSH reverse tunnel into the guest (Windows OpenSSH allows them on its loopback) makes it the guest's own `127.0.0.1:2283`. Nothing is published beyond this machine and nothing changes on the Proxmox server. Take and start a VM first (in windows-build-tools' `vm/app-test/app-test.sh`, `app_test_use win10` and `app_test_lock`, then `vm/remote.sh session-start win10`), then, from the repo root:
 
 ```bash
 tests/fake-immich/vm-link.sh up win10        # or win11

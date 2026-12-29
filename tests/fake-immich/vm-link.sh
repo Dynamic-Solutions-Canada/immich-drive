@@ -3,7 +3,8 @@
 # it into a windows-build-tools test VM through an SSH reverse tunnel. The guest then reaches the fake
 # at its own http://127.0.0.1:2283, and the proxy at https://<server name> through 127.0.0.1:443.
 # Nothing is published beyond this machine's loopback, and nothing changes on the Proxmox server.
-# From the repo root, with the VM started (vm/remote.sh up win10|win11):
+# From the repo root, with a VM taken (app_test_use win10 or win11, app_test_lock) and started
+# (vm/remote.sh session-start win10|win11):
 #
 #   tests/fake-immich/vm-link.sh up win10                      # the synthetic library, plain http
 #   tests/fake-immich/vm-link.sh up win11 --https --sample de-DE   # the sample library in de-DE, behind the proxy
